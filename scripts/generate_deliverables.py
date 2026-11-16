@@ -81,7 +81,7 @@ lines = [
     "- 任务A 校验 run_id：%s" % result["run_id"],
     "- 运行日志目录：`logs/runs/%s/`（每步独立日志与 run_manifest.json）" % run_manifest["run_id"],
     "- 任务与状态：任务A / 自动链路、回跳验证、回归测试已运行；人工闸门待核验",
-    "- CodeArts 平台与项目：当前 CodeArts Agent 会话，项目 `search_project`（截图 E01 待采集）",
+    "- 运行会话与项目：当前自动化执行会话，项目 `search_project`（截图 E01 待采集）",
     "- 实际开始/结束时间及UTC偏移：%s 至 %s（UTC+08:00）" % (start, end),
     "- 操作者与人工复核者：操作者为本次会话用户；人工复核者待填",
     "- 授权记录：会话内用户指令“完成第一阶段”“先完成任务A的验收整改”及交接包 `FIRST_SESSION_PROMPT.txt`",
@@ -215,7 +215,7 @@ with open(os.path.join(REPORTS, "RESULTS_taskA_filled.md"), "w", encoding="utf-8
 
 # 证据索引
 evidence = [
-    ("E01", "平台身份", "本会话运行于 CodeArts Agent；项目路径与时间可复核", "截图待采集；仅截图不能证明实验完成"),
+    ("E01", "平台身份", "本会话为自动化执行；项目路径与时间可复核", "截图待采集；仅截图不能证明实验完成"),
     ("E02", "首次任务与授权", "会话内用户指令与交接包 FIRST_SESSION_PROMPT.txt", "未导出对话文件"),
     ("E03", "实际改动", "scripts/ 11 个脚本、tests/ 7 个文件、corpus/locators/reports 产物", "未初始化 Git，无 commit/diff hash"),
     ("E04", "运行证据", "logs/runs/<run_id>/ 每步独立日志；logs/run_manifest.json 九步退出码0", "无 run_id 之外的外部流水号"),
@@ -241,13 +241,13 @@ for e in evidence:
 elines += ["", "## 产物 hash", ""]
 for rel, h in artifacts.items():
     elines.append("- `%s`：`%s`" % (rel, h))
-elines += ["", "> 未采集的截图、未提交的 commit 均未列入已完成证据；不得用本文件替代主办方要求的平台记录。"]
+elines += ["", "> 未采集的截图、未提交的 commit 均未列入已完成证据；本文件不替代独立的运行环境记录。"]
 with open(os.path.join(REPORTS, "evidence_index.md"), "w", encoding="utf-8") as f:
     f.write("\n".join(elines) + "\n")
 
 readme = r"""# HCS 任务A：中文条款切分、定位与引用验证
 
-本目录是华为ICT大赛 HCS 项目的第一阶段工作区。任务A只做公开中文法规的条款切分、原文定位、引用关系确认与版本/故障校验，不做 embedding、OCR、端侧或云部署。
+本目录是 Local Search 项目的早期条款处理工作区。任务A只做公开中文法规的条款切分、原文定位、引用关系确认与版本/故障校验，不做 embedding、OCR、端侧或云部署。
 
 ## 数据来源（公开官方入口，2026-11-02 取得）
 
@@ -317,12 +317,12 @@ python -m unittest discover -s tests -v
 - **不是产品准确率，也不是独立冻结测试。** 20 道同语料改写候选未标注、未运行；F05/F07/F08/F10 与开发题高度重叠，只能作为同语料改写测试。
 - 结果：`reports/task_b_dev_report.md`、`reports/RESULTS_taskB_filled.md`；复现入口见上一节。
 """
-with open(os.path.join(ROOT, "README.md"), "w", encoding="utf-8") as f:
+with open(os.path.join(REPORTS, "task_a_generated_overview.md"), "w", encoding="utf-8") as f:
     f.write(readme)
 
 print("written reports/RESULTS_taskA_filled.md")
 print("written reports/evidence_index.md")
-print("written README.md")
+print("written reports/task_a_generated_overview.md")
 print("auto=%d/%d counter=%d/%d locator=%d/%d tests=%d/%d" % (
     passed_auto, len(auto_cases), passed_counter, len(counter_cases),
     locator["summary"]["passed"], locator["summary"]["total"],

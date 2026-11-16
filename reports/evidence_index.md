@@ -5,7 +5,7 @@
 
 | 证据ID | 对应产物 | 证明什么 | 不能证明什么 / 待办 |
 |---|---|---|---|
-| E01 | 平台身份 | 本会话运行于 CodeArts Agent；项目路径与时间可复核 | 截图待采集；仅截图不能证明实验完成 |
+| E01 | 平台身份 | 本会话为自动化执行；项目路径与时间可复核 | 截图待采集；仅截图不能证明实验完成 |
 | E02 | 首次任务与授权 | 会话内用户指令与交接包 FIRST_SESSION_PROMPT.txt | 未导出对话文件 |
 | E03 | 实际改动 | scripts/ 11 个脚本、tests/ 7 个文件、corpus/locators/reports 产物 | 未初始化 Git，无 commit/diff hash |
 | E04 | 运行证据 | logs/runs/<run_id>/ 每步独立日志；logs/run_manifest.json 九步退出码0 | 无 run_id 之外的外部流水号 |
@@ -30,4 +30,4 @@
 - `reports/test_result.json`：`8af9b4aeaac2ce78d64004d71bfb36eb4d2e351a3d3d0065332b2c376ec62824`
 - `logs/run_manifest.json`：`33716ccda781feea93281b7af86d1014d40d338390d5a3aba3373d425bef0b84`
 
-> 未采集的截图、未提交的 commit 均未列入已完成证据；不得用本文件替代主办方要求的平台记录。
+> 未采集的截图、未提交的 commit 均未列入已完成证据；本文件不替代独立的运行环境记录。
