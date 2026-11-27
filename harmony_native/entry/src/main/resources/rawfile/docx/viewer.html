@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src 'self' https://hcs.local; object-src 'none'; base-uri 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=4, user-scalable=yes">
+<title>DOCX 原版式预览</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #eef2f7; color: #0f172a; overflow-x: hidden; }
+  body.dark { background: #0b1220; color: #e2e8f0; }
+  #status { position: fixed; top: 10px; left: 0; right: 0; z-index: 9; text-align: center;
+    font: 13px/1.5 -apple-system, "HarmonyOS Sans SC", sans-serif; color: #475569; }
+  body.dark #status { color: #94a3b8; }
+  #container { padding: 14px 8px 28px; width: 100%; box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .docx-wrapper { background: transparent !important; padding: 0 !important; width: max-content; }
+  .docx-wrapper > section.docx { background: #fff; color: #000; margin: 0 auto 14px !important;
+    box-shadow: 0 2px 14px rgba(15, 23, 42, 0.16); max-width: none; }
+  .docx-wrapper > section.docx img { max-width: 100%; height: auto; }
+  mark.hcs-hit { background: #FDE68A; color: inherit; padding: 0; border-radius: 2px; }
+  body.dark mark.hcs-hit { background: #B45309; color: #fff; }
+  #error { display: none; margin: 24px 16px; padding: 16px; border-radius: 12px;
+    background: #fef2f2; color: #b91c1c; font: 14px/1.6 -apple-system, "HarmonyOS Sans SC", sans-serif; }
+</style>
+</head>
+<body>
+<div id="status">正在排版原文档…</div>
+<div id="container"></div>
+<div id="error"></div>
+<script src="jszip.min.js"></script>
+<script src="docx-preview.min.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

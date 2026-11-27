@@ -1,0 +1,13 @@
+DOCX 原版式预览使用以下随包本地资源，不访问网络：
+
+docx-preview 0.3.6
+  Copyright (c) Volodymyr Baydalka
+  License: Apache License 2.0
+  https://github.com/zVolodymyr/docxjs
+  Full text: licenses/docx-preview-LICENSE.txt
+
+JSZip 3.10.1 (selected MIT terms)
+  Copyright (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger, António Afonso
+  License: MIT or GPLv3; this product uses the MIT terms.
+  https://github.com/Stuk/jszip
+  Full text: licenses/jszip-LICENSE.markdown

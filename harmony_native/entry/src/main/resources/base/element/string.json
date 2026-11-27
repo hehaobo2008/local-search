@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "本地离线文档检索"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "连接我的文档"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "连接我的文档"
+    }
+  ]
+}

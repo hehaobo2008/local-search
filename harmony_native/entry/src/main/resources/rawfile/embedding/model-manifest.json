@@ -1,0 +1,22 @@
+{
+  "model": "BAAI/bge-small-zh-v1.5",
+  "modelRevision": "7999e1d3359715c523056ef9478215996d62a620",
+  "license": "MIT",
+  "onnxPublisher": "Xenova/bge-small-zh-v1.5",
+  "onnxRevision": "75c43b069aac4d136ba6bc1122f995fedcfd2781",
+  "onnxSha256": "69a0b846f4f116b5e6aabf9546ea6754d02264f3211a13a1bd69b31b8040749a",
+  "converter": "MindSpore Lite device 2.4.1 linux-x64",
+  "converterArchiveSha256": "af999cc35ba63ac37146d5926ecdc726b44bc9f6043088b3fc6671f33f896b08",
+  "quantization": "8-bit weight-only; CPU float32 inference",
+  "inputShape": [
+    1,
+    128
+  ],
+  "inputType": "INT32",
+  "dimension": 512,
+  "pooling": "CLS, L2 normalized; token-count-weighted mean of 126-token windows, L2 normalized",
+  "modelSha256": "44c2cd1c97b0fd1e595134c9971946a8b363640c5313aa22969672a225fa7424",
+  "modelBytes": 24917856,
+  "vocabularySha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c",
+  "languageScope": "Chinese semantic retrieval; cross-language retrieval not validated"
+}

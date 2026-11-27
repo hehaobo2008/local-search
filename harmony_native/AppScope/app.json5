@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.hc.pcbridgeprototype",
+    "vendor": "Local Search",
+    "versionCode": 1000022,
+    "versionName": "0.2.21",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name"
+  }
+}

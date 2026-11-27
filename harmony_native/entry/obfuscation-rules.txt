@@ -1,0 +1,4 @@
+# Preserve serialized document/model property names.
+# SDK default local-name obfuscation remains enabled for release.
+-compact
+-remove-log

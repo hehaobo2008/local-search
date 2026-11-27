@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LS20 全文功能回归（PC）</title>
+<style>
+  body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; margin: 24px auto; max-width: 1180px; color: #1f2937; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .sub { color: #4b5563; margin-bottom: 18px; }
+  .panel { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin: 12px 0; background: #f8fafc; }
+  button { padding: 10px 16px; margin: 4px 6px 4px 0; border: 1px solid #1d4ed8; background: #1d4ed8; color: white; border-radius: 6px; cursor: pointer; }
+  button.secondary { background: white; color: #1d4ed8; }
+  button.danger { border-color: #b91c1c; background: white; color: #b91c1c; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  select, textarea, input[type=text] { font: inherit; padding: 8px; border: 1px solid #94a3b8; border-radius: 5px; }
+  textarea { width: 100%; min-height: 74px; box-sizing: border-box; }
+  .hidden { display: none; }
+  .status { margin: 8px 0; padding: 8px 10px; background: #e0f2fe; border-left: 4px solid #0284c7; }
+  .error { background: #fee2e2; border-left-color: #dc2626; }
+  .reject { background: #fef3c7; border-left-color: #d97706; font-weight: 600; }
+  .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin: 12px 0; background: white; }
+  .card h3 { margin: 0 0 4px 0; font-size: 17px; }
+  .meta { color: #475569; font-size: 13px; margin-bottom: 8px; }
+  pre { white-space: pre-wrap; font-family: inherit; background: #f1f5f9; padding: 10px; border-radius: 5px; margin: 8px 0; }
+  .links a { margin-right: 14px; }
+  .small { color: #475569; font-size: 13px; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .after-end { background: #ecfdf5; border-left: 4px solid #059669; }
+  .refresh { background: #fff7ed; border-left: 4px solid #ea580c; }
+  .phase { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; background: #e2e8f0; }
+  .phase.active { background: #dcfce7; color: #166534; }
+  .phase.ended { background: #e5e7eb; color: #374151; }
+</style>
+</head>
+<body>
+<h1>LS20 全文功能回归（PC）</h1>
+<div class="sub">冻结 LS20 原算法，20 文档 / 1008 条，Top7。仅 PN20 / PN24 已知案例的 PC Web 功能回归，不是盲测、计时实验或手机验收；不读取 gold。</div>
+<div class="status" id="phaseBar">当前状态：<span id="phaseLabel" class="phase">未开始</span></div>
+<div id="resumeBanner" class="status refresh hidden"></div>
+<div id="refreshBanner" class="status refresh hidden"></div>
+
+<div class="panel">
+  <label for="taskSel">选择已见任务（题面在点击开始后才显示）：</label>
+  <select id="taskSel">
+    <option value="">-- 请选择 --</option>
+    <option value="PN20">PN20 已知回归</option>
+    <option value="PN24">PN24 已知回归</option>
+
+  </select>
+  <button id="startBtn">开始任务</button>
+  <span id="initInfo" class="small"></span>
+</div>
+
+<div id="taskPanel" class="hidden">
+  <div class="panel">
+    <div>已开始任务 <strong id="runLabel"></strong>　<span class="timer" id="timer">00:00.0</span></div>
+    <div class="small" id="initDetail"></div>
+    <div class="small" id="timingNote">页面历时仅供操作调试，不计入既有质量与性能实验。全文打开服务回执不等于已完成浏览器视觉验收。</div>
+    <div class="status">题面（开始后才显示）</div>
+    <div id="questionText" style="font-size:18px;font-weight:600;margin:8px 0;"></div>
+    <label for="questionInput" class="small">问题输入（本页只验证已见任务；若修改，搜索会被拒绝并记录）</label>
+    <textarea id="questionInput"></textarea>
+    <div>
+      <button id="searchBtn">搜索</button>
+      <button id="againBtn" class="secondary" disabled>再次查询</button>
+      <button id="abortBtn" class="danger">中止任务</button>
+    </div>
+    <div id="status" class="status hidden"></div>
+    <div id="endHint" class="status error hidden"></div>
+  </div>
+
+  <div id="results"></div>
+
+  <div id="endPanel" class="panel hidden">
+    <h3>结束任务</h3>
+    <div class="small">结束只表示操作者停止；本页只记录开发回归操作，不进行质量评分。</div>
+    <div style="margin-top:8px;">
+      <label><input type="radio" name="outcome" value="found"> 已找到依据</label>
+      <label style="margin-left:18px;"><input type="radio" name="outcome" value="not_found"> 未找到</label>
+      <label style="margin-left:18px;"><input type="radio" name="outcome" value="aborted"> 中止</label>
+    </div>
+    <div style="margin-top:8px;">
+      <label for="endNote">操作者备注（可选）</label>
+      <input type="text" id="endNote" style="width:100%;box-sizing:border-box;">
+    </div>
+    <button id="endBtn">结束任务并记录</button>
+  </div>
+
+  <div id="endSummary" class="panel after-end hidden"></div>
+</div>
+
+<script>
+const state = { runId: null, question: '', startPerf: 0, timer: null, lastResults: [], phase: 'idle', ending: false, searching: false, searchSeq: 0 };
+const el = id => document.getElementById(id);
+const esc = s => { const n = document.createElement('span'); n.textContent = String(s); return n.innerHTML; };
+const api = async (path, body) => {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(data.message || data.error || ('HTTP ' + r.status)); e.payload = data; e.status = r.status; throw e; }
+  return data;
+};
+const getJson = async (path) => {
+  const r = await fetch(path, {cache: 'no-store'});
+  return await r.json();
+};
+const logEvent = (type, extra) => {
+  if (!state.runId) return;
+  const payload = Object.assign({run_id: state.runId, type: type, client_ms: state.startPerf ? (performance.now() - state.startPerf) : null}, extra || {});
+  fetch('/api/event', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)}).catch(()=>{});
+};
+const fmtTimer = ms => {
+  const s = Math.floor(ms/1000), m = Math.floor(s/60);
+  return String(m).padStart(2,'0') + ':' + String(s%60).padStart(2,'0') + '.' + String(Math.floor(ms%1000/100)).padStart(1,'0');
+};
+const tick = () => { if (state.startPerf) el('timer').textContent = fmtTimer(performance.now() - state.startPerf); };
+const showStatus = (text, cls) => { const s = el('status'); s.className = 'status ' + (cls || ''); s.textContent = text; s.classList.remove('hidden'); };
+const hideStatus = () => { el('status').classList.add('hidden'); el('status').textContent = ''; };
+
+const PHASE_TEXT = { idle: '未开始', starting: '开始中', active: '进行中', ended: '已结束' };
+
+function setPhase(p) {
+  state.phase = p;
+  const label = el('phaseLabel');
+  label.textContent = PHASE_TEXT[p] || p;
+  label.className = 'phase' + (p === 'active' ? ' active' : (p === 'ended' ? ' ended' : ''));
+  const started = (p === 'active');
+  el('startBtn').disabled = (p === 'active' || p === 'starting');
+  el('searchBtn').disabled = !started;
+  el('againBtn').disabled = true;
+  el('endBtn').disabled = !started || state.ending || state.searching;
+  el('abortBtn').disabled = !started || state.ending || state.searching;
+  el('taskSel').disabled = (p === 'active' || p === 'starting');
+}
+
+function resetTaskView() {
+  if (state.timer) { clearInterval(state.timer); state.timer = null; }
+  state.runId = null; state.question = ''; state.startPerf = 0;
+  state.lastResults = []; state.ending = false; state.searching = false; state.searchSeq += 1;
+  el('endHint').classList.add('hidden'); el('endHint').textContent = '';
+  el('results').innerHTML = '';
+  el('endSummary').classList.add('hidden'); el('endSummary').innerHTML = '';
+  el('endPanel').classList.add('hidden');
+  el('taskPanel').classList.add('hidden');
+  hideStatus();
+  el('endNote').value = '';
+  document.querySelectorAll('input[name=outcome]').forEach(r => { r.checked = false; });
+  el('questionText').textContent = '';
+  el('questionInput').value = '';
+  el('runLabel').textContent = '';
+  el('timer').textContent = '00:00.0';
+  el('initInfo').textContent = '';
+  el('initDetail').textContent = '';
+  localStorage.removeItem('hcs_ux_run');
+  setPhase('idle');
+}
+
+function showTask(runId, question, initMs, initDetail, configId) {
+  state.runId = runId; state.question = question;
+  localStorage.setItem('hcs_ux_run', runId);
+  el('runLabel').textContent = runId;
+  el('questionText').textContent = question;
+  el('questionInput').value = question;
+  el('initInfo').textContent = '模型/索引初始化：' + initMs + ' ms（不计入任务计时）';
+  el('initDetail').textContent = '模型/索引初始化：' + initMs + ' ms（单独记录；任务计时从点击开始起算）' +
+    (configId ? '　配置 ' + configId : '');
+  el('taskPanel').classList.remove('hidden');
+  el('endPanel').classList.remove('hidden');
+  hideStatus();
+  setPhase('active');
+  if (state.timer) clearInterval(state.timer);
+  state.timer = setInterval(tick, 100);
+  tick();
+}
+
+el('startBtn').onclick = async () => {
+  const taskId = el('taskSel').value;
+  if (!taskId) { showStatus('请先选择任务。', 'error'); return; }
+  if (state.phase === 'active') { showStatus('已有进行中的任务，请先结束或中止。', 'error'); return; }
+  resetTaskView();
+  const clickEpoch = Date.now();
+  const clickPerf = performance.now();
+  setPhase('starting');
+  el('startBtn').disabled = true;
+  try {
+    const data = await api('/api/start', {task_id: taskId, client_click_epoch_ms: clickEpoch});
+    const roundtrip = Date.now() - clickEpoch;
+    state.startPerf = clickPerf;
+    showTask(data.run_id, data.question, data.init_ms, '', data.config_id);
+    logEvent('task_view_ready_client', {
+      roundtrip_ms: roundtrip,
+      server_received_epoch_ms: data.server_received_epoch_ms,
+      click_epoch_ms: clickEpoch,
+    });
+  } catch (e) {
+    resetTaskView();
+    const msg = (e.payload && e.payload.error === 'session_active')
+      ? '已有进行中的任务 ' + (e.payload.active_run_id || '') + '；请先结束或中止，再开始新任务。'
+      : '开始失败：' + e.message;
+    showStatus(msg, 'error');
+    await syncSession();
+  }
+};
+
+async function doSearch(isAgain) {
+  if (!state.runId || state.phase !== 'active') { showStatus('尚未开始任务。', 'error'); return; }
+  if (state.searching) { showStatus('上一次搜索仍在进行，请等待结果。', 'error'); return; }
+  const q = el('questionInput').value.trim();
+  if (!q) { showStatus('问题不能为空。', 'error'); return; }
+  const runIdAtStart = state.runId;
+  const seq = ++state.searchSeq;
+  state.searching = true;
+  if (isAgain) logEvent('query_again_click_client');
+  showStatus('正在搜索……完成按钮在搜索结束前不可用。');
+  setPhase('active');
+  el('endHint').classList.remove('hidden');
+  el('endHint').textContent = '搜索进行中：结束与中止暂不可用，等待结果或等待超时。';
+  try {
+    const data = await api('/api/search', {run_id: runIdAtStart, question: q});
+    if (seq !== state.searchSeq || state.runId !== runIdAtStart || state.phase !== 'active') {
+      return;
+    }
+    state.lastResults = data.evidence || [];
+    renderResults(data);
+    if (data.decision === 'refuse') {
+      showStatus('本次未提供充分依据', 'reject');
+    } else {
+      showStatus('结果已就绪：' + data.evidence.length + ' 条；展示文字按 400 字符截断。返回证据不代表已核对原文。', '');
+    }
+  } catch (e) {
+    if (seq !== state.searchSeq) return;
+    if (e.payload && (e.payload.error === 'search_discarded' || e.payload.error === 'run_not_active')) {
+      state.lastResults = [];
+      showStatus('任务已结束或搜索已取消：本次结果未写入，也不会展示。', 'error');
+      await syncSession();
+      return;
+    }
+    state.lastResults = [];
+    showStatus('搜索失败：' + e.message, 'error');
+    if (e.status === 409 && e.payload && e.payload.error === 'search_in_progress') {
+      showStatus('上一次搜索仍在进行，请等待结果。', 'error');
+    }
+  } finally {
+    if (seq === state.searchSeq) {
+      state.searching = false;
+      el('endHint').classList.add('hidden');
+      el('endHint').textContent = '';
+      setPhase(state.phase === 'active' ? 'active' : state.phase);
+      el('searchBtn').disabled = state.phase !== 'active';
+      el('againBtn').disabled = true;
+    }
+  }
+}
+el('searchBtn').onclick = () => doSearch(false);
+el('againBtn').onclick = () => doSearch(true);
+
+function renderResults(data) {
+  const box = el('results'); box.innerHTML = '';
+  if (data.decision === 'refuse') {
+    box.innerHTML = '<div class="card reject">本次未提供充分依据。页面不推断资料中一定不存在答案。</div>';
+    return;
+  }
+  const reviewNote = document.createElement('div');
+  reviewNote.className = 'status';
+  reviewNote.textContent = '以下为服务端返回的候选证据，只表示系统给出了这些条款；不代表你已看到或核对。只有点击“确认原文已核对”才记为操作者核对。';
+  box.appendChild(reviewNote);
+  data.evidence.forEach(item => {
+    const card = document.createElement('div'); card.className = 'card'; card.dataset.id = item.article_id;
+    const trunc = item.truncated ? '已截断：显示前 400 字符，全文 ' + item.full_chars + ' 字符' : '未截断';
+    card.innerHTML = `
+      <h3>#${item.rank} ${esc(item.article_no)} · ${esc(item.doc_title)}</h3>
+      <div class="meta">${item.article_id} · 版本 ${esc(item.version_id)} · ${item.chars}/${item.full_chars} 字符 · ${trunc}</div>
+      <pre></pre>
+      <div class="links">
+        <a href="${item.locator_route}" target="_blank" rel="noopener">展开本次结果完整条文</a>
+        <span class="small">历史来源：${esc(item.source_url)}；${esc(item.source_warning)}</span>
+      </div>
+      <div style="margin-top:8px;">
+        <label><input type="checkbox" class="evidence" value="${item.article_id}"> 选中为操作者找到的依据</label>
+        <button class="secondary confirm">确认原文已核对</button>
+        <button class="secondary fail">原文未打开/无法核对</button>
+      </div>`;
+    card.querySelector('pre').textContent = item.text;
+    card.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+      logEvent('original_open_requested', {article_id: item.article_id, link: a.href});
+    }));
+    card.querySelector('.confirm').onclick = () => logEvent('original_confirmed', {article_id: item.article_id});
+    card.querySelector('.fail').onclick = () => logEvent('original_open_failed', {article_id: item.article_id});
+    box.appendChild(card);
+  });
+}
+
+function settleEnded(data) {
+  if (state.timer) { clearInterval(state.timer); state.timer = null; }
+  state.ending = false;
+  el('endSummary').classList.remove('hidden');
+  el('endSummary').innerHTML = '<strong>任务已结束。</strong> 运行编号：' + esc(data.run_id) +
+    '<br>结束状态：' + esc(data.outcome) + '；已选证据：' + esc((data.selected_evidence || []).join('、') || '无') +
+    '<br>用时（含请求往返，服务端口径）：' + (data.duration_ms != null ? (data.duration_ms/1000).toFixed(1) + ' 秒' : '未记录') +
+    (data.cancelled_search_token ? '<br>已取消一次进行中的搜索：其结果不会写入查询记录，也不会展示。' : '') +
+    '<br>本页不判定是否答对或证据是否充分；不参与既有评分。';
+  el('taskPanel').classList.remove('hidden');
+  el('endPanel').classList.add('hidden');
+  localStorage.removeItem('hcs_ux_run');
+  state.runId = null;
+  setPhase('ended');
+}
+
+async function endTask(outcome) {
+  if (!state.runId) { showStatus('尚未开始任务。', 'error'); return; }
+  if (state.ending) return;
+  if (state.phase !== 'active') { showStatus('当前任务已结束。', 'error'); return; }
+  if (state.searching) {
+    showStatus('搜索仍在进行，结束后不能提交；请等结果返回再结束。', 'error');
+    return;
+  }
+  const selected = Array.from(document.querySelectorAll('.evidence:checked')).map(x => x.value);
+  const note = el('endNote').value.trim();
+  if (!outcome) { showStatus('请选择结束状态。', 'error'); return; }
+  state.ending = true;
+  el('endBtn').disabled = true; el('abortBtn').disabled = true;
+  const endEpoch = Date.now();
+  const clientElapsed = state.startPerf ? (performance.now() - state.startPerf) : null;
+  try {
+    const data = await api('/api/end', {
+      run_id: state.runId, outcome: outcome, selected_evidence: selected, note: note,
+      end_click_epoch_ms: endEpoch, client_elapsed_ms: clientElapsed,
+    });
+    settleEnded(data);
+  } catch (e) {
+    state.ending = false;
+    const inProgress = e.payload && e.payload.error === 'search_in_progress';
+    showStatus(inProgress ? '搜索仍在进行，暂不能结束；请等结果返回。' : ('结束失败：' + e.message), 'error');
+    setPhase('active');
+    el('endBtn').disabled = state.searching;
+    el('abortBtn').disabled = state.searching;
+    if (e.status === 409 && !inProgress) await syncSession();
+  }
+}
+el('endBtn').onclick = () => {
+  const o = document.querySelector('input[name=outcome]:checked');
+  endTask(o ? o.value : null);
+};
+el('abortBtn').onclick = () => endTask('aborted');
+
+async function syncSession() {
+  try {
+    const s = await getJson('/api/session');
+    if (!s.active) {
+      if (state.phase === 'active') {
+        showStatus('服务端显示该运行已结束，请刷新页面查看。', 'error');
+      }
+      return s;
+    }
+    el('resumeBanner').classList.remove('hidden');
+    el('resumeBanner').innerHTML = '检测到进行中的任务 <strong>' + s.run.run_id + '</strong>（' +
+      ('任务 ' + s.run.task_id) +
+      '，已进行 ' + ((s.run.elapsed_ms || 0) / 1000).toFixed(1) + ' 秒）。刷新不会结束任务，可恢复继续计时。' +
+      ' <button id="resumeBtn" class="secondary">恢复该任务</button>' +
+      ' <button id="resumeAbortBtn" class="danger">中止该任务</button>';
+    el('resumeBtn').onclick = async () => {
+      const fresh = await getJson('/api/session');
+      if (fresh.active) { resumeRun(fresh.run); }
+      else { el('resumeBanner').classList.add('hidden'); await syncSession(); }
+    };
+    el('resumeAbortBtn').onclick = () => {
+      state.runId = s.run.run_id; state.phase = 'active';
+      el('resumeBanner').classList.add('hidden');
+      endTask('aborted');
+    };
+    return s;
+  } catch (e) { return null; }
+}
+
+function resumeRun(run) {
+  resetTaskView();
+  state.runId = run.run_id; state.question = run.question;
+  state.startPerf = performance.now() - (run.elapsed_ms || 0);
+  localStorage.setItem('hcs_ux_run', run.run_id);
+  el('runLabel').textContent = run.run_id;
+  el('questionText').textContent = run.question;
+  el('questionInput').value = run.question;
+  el('initInfo').textContent = '模型/索引初始化：' + run.init_ms + ' ms（不计入任务计时）';
+  el('initDetail').textContent = '模型/索引初始化：' + run.init_ms + ' ms（单独记录；任务计时从点击开始起算）　配置 ' + run.config_id;
+  el('taskPanel').classList.remove('hidden');
+  el('endPanel').classList.remove('hidden');
+  setPhase('active');
+  state.timer = setInterval(tick, 100);
+  tick();
+  if (run.last_result) {
+    state.lastResults = run.last_result.evidence || [];
+    renderResults(run.last_result);
+    if (run.last_result.decision === 'refuse') showStatus('本次未提供充分依据', 'reject');
+  }
+  el('resumeBanner').classList.add('hidden');
+  logEvent('session_resumed_client', {elapsed_ms: run.elapsed_ms});
+}
+
+window.addEventListener('beforeunload', () => {
+  if (!state.runId) return;
+  const payload = JSON.stringify({run_id: state.runId, type: 'page_unload_client', client_ms: state.startPerf ? (performance.now() - state.startPerf) : null});
+  navigator.sendBeacon('/api/event', new Blob([payload], {type:'application/json'}));
+});
+
+(async () => {
+  setPhase('idle');
+  try {
+    const t = await getJson('/api/tasks');
+    if (t && t.tasks && t.tasks.length) {
+      el('taskSel').innerHTML = '<option value="">-- 请选择 --</option>' +
+        t.tasks.map(x => '<option value="' + x.task_id + '">' + x.label + '</option>').join('');
+    }
+  } catch (e) {}
+  const old = localStorage.getItem('hcs_ux_run');
+  try {
+    await api('/api/event', {run_id: old || null, type: old ? 'page_reloaded' : 'page_loaded'});
+  } catch (e) {}
+  if (old) {
+    const b = el('refreshBanner');
+    b.textContent = '检测到页面刷新/重新加载：旧运行 ' + old + ' 的记录保留；本页不会自动清空该运行。';
+    b.classList.remove('hidden');
+  }
+  const s = await syncSession();
+  if (!s || !s.active) {
+    if (old) localStorage.removeItem('hcs_ux_run');
+    setPhase('idle');
+  } else if (old && s.run.run_id !== old) {
+    el('refreshBanner').textContent = '页面记录的旧运行 ' + old + ' 与服务端进行中的 ' + s.run.run_id + ' 不一致；以服务端为准。';
+  }
+})();
+</script>
+</body>
+</html>

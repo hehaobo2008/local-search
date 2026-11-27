@@ -1,0 +1,16 @@
+.hvigor/
+.hvigor_home/
+.idea/
+build/
+node_modules/
+oh_modules/
+local.properties
+*.hap
+*.app
+*.p12
+*.pfx
+*.cer
+*.pem
+*.p7b
+*.jks
+entry/src/main/resources/rawfile/embedding/*.ms

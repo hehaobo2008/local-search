@@ -1,0 +1,13 @@
+BGE small Chinese embeddings
+
+Model: BAAI/bge-small-zh-v1.5 (MIT)
+Base revision: 7999e1d3359715c523056ef9478215996d62a620
+Model card: https://huggingface.co/BAAI/bge-small-zh-v1.5
+ONNX export: Xenova/bge-small-zh-v1.5
+Export revision: 75c43b069aac4d136ba6bc1122f995fedcfd2781
+Export card: https://huggingface.co/Xenova/bge-small-zh-v1.5
+
+Converted with MindSpore Lite device converter 2.4.1, 8-bit weight quantization.
+CPU inference uses float32 activations. See model-manifest.json and LICENSE.
+The model, vocabulary and license ship in the app. No remote inference is used.
+The validated scope is Chinese semantic retrieval; cross-language quality is unverified.
