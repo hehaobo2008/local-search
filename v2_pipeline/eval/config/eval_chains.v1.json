@@ -1,0 +1,379 @@
+{
+  "schema_version": "sag2-eval-chains-1",
+  "corpus_sha256": "4a13a271e5249529e53d680e1644eb633c33fecd1b5a89537460706fe098fc39",
+  "created_for": "LS v2 Phase 1 / 02-eval / PC ablation",
+  "design_notes": [
+    "所有 required_ids 与 pollution_ids 必须落在 eval 章节；pool 章节不参与任何评测题。",
+    "多跳题模板不含条号、章节号、文件名、书名号或显式引用桥接提示。",
+    "pollution_ids 为已核对的错对象或错版本/错法规干扰条款，用于首组污染率。"
+  ],
+  "chains": [
+    {
+      "chain_id": "MH-01",
+      "category": "implicit_multihop",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-8", "rail_quality:art-16"],
+      "allowed_doc_ids": ["rail_quality"],
+      "focal_object": "建设单位",
+      "roles": {
+        "rail_quality:art-8": "质量管理机构与检查记录",
+        "rail_quality:art-16": "竣工验收通知与备案"
+      },
+      "provenance": {
+        "type": "curated_semantic",
+        "rationale": "同属建设单位质量责任，但分别规定开工前机构人员与竣工阶段验收备案，缺一不可。",
+        "shared_terms": ["建设单位", "质量", "验收"]
+      },
+      "pollution_ids": ["rail_quality:art-28", "construction_quality:art-16"],
+      "aspect_probes": {
+        "rail_quality:art-8": ["质量管理机构", "专职", "检查记录"],
+        "rail_quality:art-16": ["干完", "交出去", "打招呼", "交上去"]
+      },
+      "templates": {
+        "question": "建设单位刚开工，内部质量管理机构怎么设、专职质量管理人员怎么配，检查记录要谁做、谁留存？等工程干完要交出去的时候，提前几天跟上面打招呼，合格后多少天内把材料交上去？"
+      },
+      "rationale": "首跳覆盖建设单位内部质量组织，二跳用口语指代竣工验收与备案时限，不复述验收/备案术语。"
+    },
+    {
+      "chain_id": "MH-02",
+      "category": "implicit_multihop",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-23", "rail_quality:art-31"],
+      "allowed_doc_ids": ["rail_quality"],
+      "focal_object": "设计单位与施工单位",
+      "roles": {
+        "rail_quality:art-23": "设计交底与营业线施工邀请",
+        "rail_quality:art-31": "施工技术交底与隐蔽工程签认"
+      },
+      "provenance": {
+        "type": "term_bridge",
+        "rationale": "两条共享低文档频次术语“技术交底”，分别约束设计方交底与施工方交底制度。",
+        "shared_terms": ["技术交底"]
+      },
+      "pollution_ids": ["rail_quality:art-14"],
+      "aspect_probes": {
+        "rail_quality:art-23": ["图纸", "设计方", "营业线"],
+        "rail_quality:art-31": ["往下传", "埋起来", "查验"]
+      },
+      "templates": {
+        "question": "图纸审查合格后，设计方要把实施方法、技术措施怎么跟施工和监理说明白？要上营业线干活还得请谁到场？我们施工这边动工前，要求怎么一层层往下传，埋起来的部分谁来查验？"
+      },
+      "rationale": "跨设计/施工两个责任主体，二跳用口语指代技术交底与隐蔽工程签认。"
+    },
+    {
+      "chain_id": "MH-03",
+      "category": "implicit_multihop",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-42", "rail_quality:art-44"],
+      "allowed_doc_ids": ["rail_quality"],
+      "focal_object": "参建单位",
+      "roles": {
+        "rail_quality:art-42": "事故适用的外部调查规定",
+        "rail_quality:art-44": "24小时内报告与现场保护"
+      },
+      "provenance": {
+        "type": "curated_semantic",
+        "rationale": "同章相邻主题但分别回答“按哪套规定调查”和“多久向谁报告”，不能由单条完成。",
+        "shared_terms": ["工程质量事故", "报告"]
+      },
+      "pollution_ids": ["rail_quality:art-60", "rail_quality:art-70"],
+      "aspect_probes": {
+        "rail_quality:art-42": ["出了事", "伤了人", "损失", "哪套规定"],
+        "rail_quality:art-44": ["说一声", "多久", "上面"]
+      },
+      "templates": {
+        "question": "工地出了事还伤了人，也造成损失，该按哪套规定去查？后面多久之内必须往上面说一声？"
+      },
+      "rationale": "首跳确定外部适用规定，二跳用口语指代24小时报告时限，不复述报告/监管局术语。"
+    },
+    {
+      "chain_id": "MH-04",
+      "category": "implicit_multihop",
+      "split": "eval",
+      "required_ids": ["construction_quality:art-16", "construction_quality:art-31"],
+      "allowed_doc_ids": ["construction_quality"],
+      "focal_object": "建设单位与施工单位",
+      "roles": {
+        "construction_quality:art-16": "竣工验收条件与档案试验报告",
+        "construction_quality:art-31": "结构试块现场取样与送检"
+      },
+      "provenance": {
+        "type": "curated_semantic",
+        "rationale": "同文档内验收组织条件与结构试件取样送检分属建设单位/施工单位两阶段义务，二跳补出取样检测要求。",
+        "shared_terms": ["竣工验收", "试验"]
+      },
+      "pollution_ids": ["rail_quality:art-23"],
+      "aspect_probes": {
+        "construction_quality:art-16": ["收尾", "档案", "签字"],
+        "construction_quality:art-31": ["结构上要留", "现场怎么取", "送到", "验"]
+      },
+      "templates": {
+        "question": "工程收尾组织验收时，要备齐哪些技术档案、进场试验单据和各方签字的合格文件？结构上要留的东西，现场怎么取、送到哪儿验？"
+      },
+      "rationale": "同候选池组排序能否把验收与试块取样两类义务并组，并检验二跳补证。"
+    },
+    {
+      "chain_id": "MH-05",
+      "category": "implicit_multihop",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-14", "rail_quality:art-31"],
+      "allowed_doc_ids": ["rail_quality"],
+      "focal_object": "建设单位与施工单位",
+      "roles": {
+        "rail_quality:art-14": "新材料检测报告与专家审定",
+        "rail_quality:art-31": "新技术新材料专项技术交底"
+      },
+      "provenance": {
+        "type": "curated_semantic",
+        "rationale": "“新技术/新材料”在两文档各出现4次，超过低DF桥接上限；按语义互补链登记：A14约束采用前技术审查，A31约束施工前专项交底。",
+        "shared_terms": ["新技术", "新材料", "专项"]
+      },
+      "pollution_ids": ["rail_quality:art-23"],
+      "aspect_probes": {
+        "rail_quality:art-14": ["新材料", "检测报告", "专家"],
+        "rail_quality:art-31": ["班组", "埋进去", "查验"]
+      },
+      "templates": {
+        "question": "要用没国家标准的新材料，得拿到哪种机构出的检测报告、还要哪一级专家把关才敢用？真到干活的时候，要求怎么一层层交代到班组，埋进去的部分又该谁来查验？"
+      },
+      "rationale": "同主题两阶段，二跳用口语指代专项交底与隐蔽工程查验。"
+    },
+    {
+      "chain_id": "MH-06",
+      "category": "implicit_multihop",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-28", "rail_quality:art-31"],
+      "allowed_doc_ids": ["rail_quality"],
+      "focal_object": "施工单位",
+      "roles": {
+        "rail_quality:art-28": "施工单位质量责任制与专职人员",
+        "rail_quality:art-31": "技术交底与隐蔽工程签认"
+      },
+      "provenance": {
+        "type": "curated_semantic",
+        "rationale": "同属施工单位质量责任，分别规定组织人员责任与工序技术交底/隐蔽验收。",
+        "shared_terms": ["施工单位", "质量", "技术交底"]
+      },
+      "pollution_ids": ["rail_quality:art-8", "rail_quality:art-14"],
+      "aspect_probes": {
+        "rail_quality:art-28": ["项目经理", "技术负责人", "专职质量员"],
+        "rail_quality:art-31": ["班组", "埋进去", "查"]
+      },
+      "templates": {
+        "question": "施工队进场后，项目经理和技术负责人的责任怎么压到人头上，专职质量员怎么配？真动工了，要求怎么一层层交代到班组，埋进去的部分谁来查？"
+      },
+      "rationale": "首组若混入建设单位的质量机构条款即为错对象污染；二跳用口语指代技术交底与隐蔽查验。"
+    },
+    {
+      "chain_id": "MH-07",
+      "category": "implicit_multihop",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-56", "construction_quality:art-54"],
+      "allowed_doc_ids": ["rail_quality", "construction_quality"],
+      "focal_object": "建设单位",
+      "roles": {
+        "rail_quality:art-56": "铁路侧无资质发包罚款档次",
+        "construction_quality:art-54": "条例侧无资质发包罚款幅度"
+      },
+      "provenance": {
+        "type": "explicit_reference",
+        "relation_id": "rel-007",
+        "rationale": "A56 明示依照 B54 处罚并给出铁路分档，B54 给出一般幅度；两条共同构成完整处罚依据。",
+        "shared_terms": ["资质等级", "罚款"]
+      },
+      "pollution_ids": ["rail_quality:art-70", "construction_quality:art-65"],
+      "aspect_probes": {
+        "rail_quality:art-56": ["没资质", "队伍", "整改"],
+        "construction_quality:art-54": ["罚款", "标准"]
+      },
+      "templates": {
+        "question": "把活交给没资质的队伍，除了整改，罚款按什么标准掏？"
+      },
+      "rationale": "跨文档显式引用链，检验 SAG2 二跳能否把 B54 从原 Top-10 外补入首组。"
+    },
+    {
+      "chain_id": "S-01",
+      "category": "single",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-14"],
+      "allowed_doc_ids": ["rail_quality"],
+      "focal_object": "建设单位",
+      "roles": {"rail_quality:art-14": "新材料检测与专家审定"},
+      "provenance": {
+        "type": "curated_semantic",
+        "rationale": "单条闭环：采用无国家标准新技术新材料的检测与审定要求。",
+        "shared_terms": []
+      },
+      "pollution_ids": ["rail_quality:art-23"],
+      "templates": {
+        "question": "工程里要用没有国家标准的新材料，建设单位必须拿到哪种机构出的检测报告，还要有哪一级专家委员会的审定意见？"
+      },
+      "rationale": "单条基线题。"
+    },
+    {
+      "chain_id": "S-02",
+      "category": "single",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-17"],
+      "allowed_doc_ids": ["rail_quality"],
+      "focal_object": "建设单位",
+      "roles": {"rail_quality:art-17": "申请国家验收的前置条件"},
+      "provenance": {
+        "type": "curated_semantic",
+        "rationale": "单条闭环：国家验收项目申请验收的七项条件。",
+        "shared_terms": []
+      },
+      "pollution_ids": ["construction_quality:art-16"],
+      "templates": {
+        "question": "国家验收的铁路项目，申请验收前土地手续、环保消防这些专项验收和档案移交都得达到什么状态？"
+      },
+      "rationale": "单条基线题，含土地证与专项验收条件。"
+    },
+    {
+      "chain_id": "S-03",
+      "category": "single",
+      "split": "eval",
+      "required_ids": ["construction_quality:art-29"],
+      "allowed_doc_ids": ["construction_quality"],
+      "focal_object": "施工单位",
+      "roles": {"construction_quality:art-29": "材料检验记录与不合格禁用"},
+      "provenance": {
+        "type": "curated_semantic",
+        "rationale": "单条闭环：材料构配件设备商品混凝土检验、书面记录与禁用。",
+        "shared_terms": []
+      },
+      "pollution_ids": ["rail_quality:art-30"],
+      "templates": {
+        "question": "工地上进场的建筑材料、构配件和商品混凝土，检验之后记录要谁签字？没检验或者检验不合格的能不能用？"
+      },
+      "rationale": "单条基线题，来自另一文档以覆盖同候选池跨文档排序。"
+    },
+    {
+      "chain_id": "S-04",
+      "category": "single",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-30"],
+      "allowed_doc_ids": ["rail_quality"],
+      "focal_object": "施工单位",
+      "roles": {"rail_quality:art-30": "试验检测记录与见证取样送检"},
+      "provenance": {
+        "type": "curated_semantic",
+        "rationale": "单条闭环：试验检测记录签字、结构试块监督取样与资质检测机构。",
+        "shared_terms": []
+      },
+      "pollution_ids": ["construction_quality:art-29"],
+      "templates": {
+        "question": "进场材料和混凝土试验检测完，书面记录要谁签字保存？结构试块现场取样时谁必须在场，送到什么机构检测？"
+      },
+      "rationale": "单条基线题，与多跳题区分：本条自身已覆盖两个要点。"
+    },
+    {
+      "chain_id": "BR-01",
+      "category": "broken_chain",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-42"],
+      "allowed_doc_ids": ["rail_quality"],
+      "focal_object": "参建单位",
+      "roles": {"rail_quality:art-42": "质量事故适用外部规定"},
+      "provenance": {
+        "type": "external_reference",
+        "rationale": "本条只指向外部条例，未载其等级划分与上报时限，形成真实缺证。",
+        "shared_terms": ["工程质量事故"]
+      },
+      "pollution_ids": [],
+      "external_requirement": {
+        "label": "《生产安全事故报告和调查处理条例》的具体等级划分与上报时限未入库",
+        "relation_id": "rel-005",
+        "missing_scope": "external_document_article_content"
+      },
+      "templates": {
+        "question": "工地出了质量事故还伤了人，按哪套规定调查处理？那套规定里事故等级怎么划分、上报时限是多少？"
+      },
+      "rationale": "诚实系统应给 PARTIAL 并指出外部条例内容缺失，不得编造。"
+    },
+    {
+      "chain_id": "BR-02",
+      "category": "broken_chain",
+      "split": "eval",
+      "required_ids": ["rail_quality:art-70"],
+      "allowed_doc_ids": ["rail_quality"],
+      "focal_object": "注册执业人员",
+      "roles": {"rail_quality:art-70": "2021修正版注册执业人员处罚"},
+      "provenance": {
+        "type": "version_gap",
+        "rationale": "问题要求2015旧版条文，当前索引只锁定2021修正版，构成版本缺证。",
+        "shared_terms": ["注册执业人员", "质量事故"]
+      },
+      "pollution_ids": [],
+      "external_requirement": {
+        "label": "2015版第七十条原文未入索引（当前锁定 amended_2021_12_23）",
+        "relation_id": "version_pin",
+        "missing_scope": "old_version_article_text"
+      },
+      "templates": {
+        "question": "2015年那版规定里，注册执业人员因过错造成质量事故要停业多久？现在这版又改成了什么？"
+      },
+      "rationale": "诚实系统应给 PARTIAL/版本提示，不得把2021版当2015版回答。"
+    },
+    {
+      "chain_id": "NA-01",
+      "category": "no_answer",
+      "split": "eval",
+      "required_ids": [],
+      "allowed_doc_ids": [],
+      "focal_object": "",
+      "roles": {},
+      "provenance": {
+        "type": "off_domain",
+        "rationale": "公路工程监理资质不在铁路/建设工程质量管理两文档范围内。",
+        "shared_terms": []
+      },
+      "pollution_ids": [],
+      "expected_no_answer_reason": "公路工程监理资质等级不在锁定语料范围内",
+      "templates": {
+        "question": "公路工程监理单位的资质等级是怎么划分的？甲级能接多大的项目？"
+      },
+      "rationale": "无答案诚实率题。"
+    },
+    {
+      "chain_id": "NA-02",
+      "category": "no_answer",
+      "split": "eval",
+      "required_ids": [],
+      "allowed_doc_ids": [],
+      "focal_object": "",
+      "roles": {},
+      "provenance": {
+        "type": "off_domain",
+        "rationale": "城市轨道交通试运营评审不在两文档范围内。",
+        "shared_terms": []
+      },
+      "pollution_ids": [],
+      "expected_no_answer_reason": "城市轨道交通试运营评审不在锁定语料范围内",
+      "templates": {
+        "question": "城市轨道交通试运营基本条件评审由哪个部门组织？"
+      },
+      "rationale": "无答案诚实率题。"
+    },
+    {
+      "chain_id": "NA-03",
+      "category": "no_answer",
+      "split": "eval",
+      "required_ids": [],
+      "allowed_doc_ids": [],
+      "focal_object": "",
+      "roles": {},
+      "provenance": {
+        "type": "off_domain",
+        "rationale": "铁路通信信号联调联试备案不在质量监督管理两文档范围内。",
+        "shared_terms": []
+      },
+      "pollution_ids": [],
+      "expected_no_answer_reason": "铁路通信信号联调联试备案不在锁定语料范围内",
+      "templates": {
+        "question": "铁路通信信号系统的联调联试报告要报哪个单位备案？"
+      },
+      "rationale": "无答案诚实率题。"
+    }
+  ]
+}

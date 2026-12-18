@@ -35,6 +35,12 @@ import { OfficeDocumentReader } from '../components/OfficeDocumentReader';
 import { OriginalDocumentReader } from '../components/OriginalDocumentReader';
 import { NativeTextRange } from '../components/NativePdfReader';
 import { SearchLoadingBar } from '../components/SearchLoadingBar';
+import { AnswerGroupCard, AnswerGroupResult, AnswerGroup, AnswerItem, createAnswerGroupMockResult } from '../components/AnswerGroupCard';
+import { CorpusPackageImporter, CorpusPackageImportResult } from '../services/CorpusPackageImporter';
+import { CorpusPackageRecord, PublishedOriginalRef } from '../services/CorpusPackageRegistry';
+import { OfflineSearchService } from '../services/OfflineSearchService';
+import { Sag2AnswerHooks, Sag2RetrievalFlow } from '../services/Sag2RetrievalFlow';
+import { SqliteClauseStore } from '../services/SqliteClauseStore';
 import { MarkOverlayService, SavedMarkBox } from '../services/MarkOverlayService';
 import { OnDeviceAIEngine } from '../services/OnDeviceAIEngine';
 import { HybridRetrievalEngine, HybridSearchResponse } from '../services/HybridRetrievalEngine';
@@ -59,6 +65,14 @@ import { SnippetSegment, chooseHighlightTerms, splitTextByTerms } from '../servi
 import { DocumentImportStatusView, resolveDocumentImportStatus } from '../services/DocumentImportStatus';
 import { PcBridgeCandidate, PcBridgeTopK } from '../models/PcBridgeModels';
 import { LocalClauseController, LocalClauseHealth } from '../services/LocalClauseController';
+
+interface AnswerOriginalTarget {
+  path: string;
+  page: number;
+  pageCount: number;
+  text: string;
+  boxes: number[][];
+}
 
 @Entry
 @Component
@@ -93,6 +107,11 @@ struct Index {
   @State learningRecordCount: number = 0;
   private activeSearch: SearchSession | null = null;
   private searchUiProbe: SearchUiProbe = new SearchUiProbe();
+  private corpusImporter: CorpusPackageImporter | null = null;
+  private offlineSearch: OfflineSearchService | null = null;
+  private answerStore: SqliteClauseStore | null = null;
+  private answerFlow: Sag2RetrievalFlow | null = null;
+  private answerFlowGeneration: number = 0;
   private submittedAt: number = 0;
   private searchSnapshot: string = '';
   private reviewRequest: number = 0;
@@ -116,6 +135,22 @@ struct Index {
   @State pcErrorText: string = '';
   @State pcHasSearched: boolean = false;
   @State pcActiveCandidate: PcBridgeCandidate | null = null;
+  // LS v2 答案组（Phase 1）：真实整合产物接入前先用 MOCK 夹具驱动 UI 自检。
+  @State answerResult: AnswerGroupResult | null = null;
+  @State answerScenario: string = 'none';
+  @State answerActiveItem: AnswerItem | null = null;
+  @State answerHighlightSourceId: string = '';
+  @State answerSingleCandidate: PcBridgeCandidate | null = null;
+  @State answerFlowNotice: string = '';
+  @State answerOriginMode: boolean = false;
+  @State answerOriginTitle: string = '';
+  @State answerOriginPageCount: number = 1;
+  @State answerOriginFormat: string = '';
+  @State readerMatchState: string = '';
+  @State publishedPackages: CorpusPackageRecord[] = [];
+  @State activePackageId: string = '';
+  @State packageImportNotice: string = '';
+  @State packageImportBusy: boolean = false;
 
   // 一级底部 Tab 导航状态 (0: 首页, 1: 资料库, 2: 设置)
   @State currentTab: number = 0;
@@ -272,12 +307,18 @@ struct Index {
     this.isAIStarting = false;
     this.searchSetupError = '';
     this.syncPcState();
+    this.bootstrapAnswerServices();
   }
 
   aboutToDisappear(): void {
     clearTimeout(this.draftTimer);
     clearTimeout(this.reviewPreloadTimer);
     clearTimeout(this.searchDebounce);
+    this.answerFlowGeneration++;
+    if (this.answerFlow !== null) {
+      this.answerFlow.cancel('page_leave');
+      this.answerFlow = null;
+    }
     this.pcPageAlive = false;
     this.pcPageRevision++;
     this.pcController.dispose();
@@ -359,6 +400,11 @@ struct Index {
 
   private async triggerPcSearch(): Promise<void> {
     if (!this.pcPageAlive) return;
+    if (this.answerFlow !== null) {
+      await this.triggerSag2Search();
+      return;
+    }
+    if (this.answerResult !== null) this.clearAnswerDemo();
     const revision = this.pcPageRevision;
     this.activeSubPage = 'search';
     if (this.searchQuery.trim().length === 0) {
@@ -387,12 +433,31 @@ struct Index {
   }
 
   private cancelPcSearch(): void {
+    if (this.answerFlow !== null) {
+      this.answerFlowGeneration++;
+      this.answerFlow.cancel('user_cancel');
+      this.isSearching = false;
+      this.pcBusy = false;
+      this.pcStatus = 'cancelled';
+      this.pcNotice = '已取消本次显示';
+      return;
+    }
     this.pcPageRevision++;
     this.pcController.cancel('user_cancel');
     this.syncPcState();
   }
 
   private clearPcSearch(): void {
+    if (this.answerFlow !== null) {
+      this.answerFlowGeneration++;
+      this.answerFlow.cancel('user_clear');
+    }
+    this.answerScenario = 'none';
+    this.answerResult = null;
+    this.answerActiveItem = null;
+    this.answerHighlightSourceId = '';
+    this.answerFlowNotice = '';
+    this.isSearching = false;
     this.pcPageRevision++;
     this.pcController.clear();
     this.searchQuery = '';
@@ -403,6 +468,10 @@ struct Index {
 
   private async retryPcSearch(): Promise<void> {
     if (!this.pcPageAlive) return;
+    if (this.answerFlow !== null) {
+      await this.triggerPcSearch();
+      return;
+    }
     const snapshot = this.pcController.snapshot();
     const query = this.searchQuery.trim().length > 0 ? this.searchQuery : snapshot.lastQuery;
     if (query.trim().length === 0) {
@@ -433,6 +502,270 @@ struct Index {
     this.pcActiveCandidate = candidate;
     this.activeSubPage = 'pc_reader';
   }
+
+  private async bootstrapAnswerServices(): Promise<void> {
+    try {
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const importer: CorpusPackageImporter = this.corpusImporter ?? new CorpusPackageImporter(context);
+      this.corpusImporter = importer;
+      if (this.offlineSearch === null) this.offlineSearch = new OfflineSearchService(context);
+      this.publishedPackages = importer.listPublished();
+      const active: CorpusPackageRecord | null = importer.activePackage();
+      this.activePackageId = active !== null ? active.package_id : '';
+      if (active !== null) await this.openOfflinePackage(active.package_id);
+    } catch (_) {
+      this.packageImportNotice = '资料包未能打开，请重试。';
+    }
+  }
+
+  private async openOfflinePackage(packageId: string): Promise<void> {
+    const importer: CorpusPackageImporter | null = this.corpusImporter;
+    const search: OfflineSearchService | null = this.offlineSearch;
+    if (importer === null || search === null) throw new Error('资料包服务尚未就绪');
+    const store: SqliteClauseStore | null = await importer.openPublishedStore(packageId);
+    if (store === null) throw new Error('资料包完整性校验失败');
+    try {
+      const flow: Sag2RetrievalFlow = await search.open(store);
+      if (!importer.activatePackage(packageId)) throw new Error('无法启用资料包');
+      const previousFlow: Sag2RetrievalFlow | null = this.answerFlow;
+      const previousStore: SqliteClauseStore | null = this.answerStore;
+      this.answerFlowGeneration++;
+      this.answerFlow = flow;
+      this.answerStore = store;
+      this.activePackageId = packageId;
+      this.answerResult = null;
+      this.answerActiveItem = null;
+      this.answerScenario = 'none';
+      if (previousFlow !== null) {
+        previousFlow.cancel('package_changed');
+        await previousFlow.unloadModel();
+      }
+      if (previousStore !== null) await previousStore.close();
+    } catch (error) {
+      if (this.answerStore !== store) await store.close();
+      throw error as Error;
+    }
+  }
+
+  private async triggerSag2Search(): Promise<void> {
+    const flow = this.answerFlow;
+    if (flow === null) return;
+    const query = this.searchQuery.trim();
+    if (query.length === 0) {
+      this.pcPageRevision++;
+      this.pcController.clear();
+      this.syncPcState();
+      this.pcNotice = '请输入查询内容';
+      return;
+    }
+    this.activeSubPage = 'search';
+    this.answerScenario = 'live';
+    this.answerResult = null;
+    this.answerActiveItem = null;
+    this.answerHighlightSourceId = '';
+    this.answerSingleCandidate = null;
+    this.pcBusy = true;
+    this.pcStatus = 'searching';
+    this.pcHasSearched = true;
+    this.pcNotice = '正在查找原文';
+    this.answerFlowNotice = '正在检索首批候选…';
+    flow.cancel('superseded');
+    const revision = ++this.answerFlowGeneration;
+    try {
+      const hooks: Sag2AnswerHooks = {
+        onFirst: (first: AnswerGroupResult) => {
+          if (revision !== this.answerFlowGeneration) return;
+          this.applySag2Answer(first, false);
+          hilog.info(0x0000, 'LS_OFFLINE', 'first_candidates_ms=%{public}d rows=%{public}d',
+            first.timings_ms.first_candidates ?? -1, first.timings_ms.candidate_count ?? 0);
+        },
+        onUpdate: (last: AnswerGroupResult) => {
+          if (revision !== this.answerFlowGeneration) return;
+          this.applySag2Answer(last, true);
+        }
+      };
+      const final = await flow.answer(query, hooks);
+      if (revision !== this.answerFlowGeneration) return;
+      this.applySag2Answer(final, true);
+      const state: string = final.groups.length > 0 ? final.groups[0].completeness : 'NO_SUPPORT';
+      hilog.info(0x0000, 'LS_OFFLINE',
+        'final_cards_ms=%{public}d peak_rss_kib=%{public}d rounds=%{public}d mode=%{public}s result=%{public}s',
+        final.timings_ms.total_to_cards ?? -1, final.timings_ms.peak_rss_kib ?? -1,
+        final.timings_ms.decision_calls ?? 0, final.mode, state);
+    } catch (_) {
+      if (revision !== this.answerFlowGeneration) return;
+      this.answerFlowNotice = 'Sag2 检索未完成；可重试或继续使用本机检索。';
+      this.pcStatus = 'error';
+      this.pcNotice = this.answerFlowNotice;
+    } finally {
+      if (revision === this.answerFlowGeneration) {
+        this.pcBusy = false;
+        this.isSearching = false;
+        this.pcNotice = this.answerFlowNotice;
+      }
+    }
+  }
+
+  private applySag2Answer(result: AnswerGroupResult, final: boolean): void {
+    this.answerResult = result;
+    const notice = result.notice !== undefined && result.notice.length > 0 ? result.notice : '';
+    this.answerFlowNotice = notice.length > 0 ? notice : final ? '' : '正在核对适用情形';
+    this.pcNotice = this.answerFlowNotice;
+    this.pcHasSearched = true;
+    this.pcStatus = result.mode === 'no_support' ? 'empty' : 'ready';
+    this.isSearching = !final;
+  }
+
+  private async openAnswerOrigin(item: AnswerItem): Promise<void> {
+    if (this.answerScenario !== 'live') {
+      this.openAnswerSource(item);
+      return;
+    }
+    this.answerActiveItem = item;
+    this.answerHighlightSourceId = item.source_id;
+    const target = await this.resolveAnswerOriginal(item);
+    if (target === null) {
+      this.showToast('未找到该版本原件；已显示授权摘录与物理页信息');
+      this.previousSubPage = 'search';
+      this.activeSubPage = 'answer_reader';
+      return;
+    }
+    this.answerOriginMode = true;
+    this.fullReaderPath = target.path;
+    this.readerPage = target.page;
+    this.readerHitPage = target.page;
+    this.readerHighlightText = target.text;
+    this.readerHighlightContext = item.full_text;
+    this.readerHighlightOffset = -1;
+    this.readerHighlightTerms = [];
+    this.readerHighlightBoxes = target.boxes;
+    this.readerSnippet = item.snippet;
+    this.answerOriginTitle = item.doc_title;
+    this.answerOriginPageCount = target.pageCount;
+    this.answerOriginFormat = 'pdf_text';
+    this.readerMatchState = target.text.length > 0 ? 'pending' : 'miss';
+    this.previousSubPage = 'search';
+    this.activeSubPage = 'reading_original';
+  }
+
+  private async resolveAnswerOriginal(item: AnswerItem): Promise<AnswerOriginalTarget | null> {
+    const ref: PublishedOriginalRef | null = this.corpusImporter?.originalFor(item.doc_id, item.version_id) ?? null;
+    if (ref === null || !fs.accessSync(ref.absolutePath)) return null;
+    const text: string = item.snippet;
+    if (!text.trim() || !item.full_text.includes(text)) return null;
+    const pages: number[] = [];
+    const start: number = item.pdf_page_start ?? -1;
+    for (const page of [start].concat(item.pdf_pages_all ?? [])) {
+      if (page > 0 && page <= ref.pdfPageCount && !pages.includes(page)) pages.push(page);
+    }
+    if (pages.length === 0) return null;
+    for (const page of pages) {
+      const boxes: number[][] = await DocumentProcessingService.locate(ref.absolutePath, page - 1, text, true, item.full_text);
+      if (boxes.length > 0) return { path: ref.absolutePath, page: page, pageCount: ref.pdfPageCount, text: text, boxes: boxes };
+    }
+    return { path: ref.absolutePath, page: pages[0], pageCount: ref.pdfPageCount, text: text, boxes: [] };
+  }
+
+  private handleAnswerMatchResolved(page: number, found: boolean): void {
+    if (!this.answerOriginMode) return;
+    this.readerMatchState = found ? 'found' : 'miss';
+    if (found) this.readerPage = page;
+    hilog.info(0x0000, 'LS_OFFLINE', 'citation_page=%{public}d highlighted=%{public}d version=%{public}s',
+      page, found ? 1 : 0, this.answerActiveItem?.version_id ?? '');
+  }
+
+  // ---- LS v2 答案组（Phase 1，MOCK 夹具驱动 UI 自检） ----
+  private answerDemoLabel(): string {
+    if (this.answerScenario === 'group') return '答案组：多情形';
+    if (this.answerScenario === 'single') return '答案组：单条';
+    if (this.answerScenario === 'no_support') return '答案组：无答案';
+    return '答案组演示';
+  }
+
+  private clearAnswerDemo(): void {
+    if (this.answerFlow !== null) {
+      this.answerFlowGeneration++;
+      this.answerFlow.cancel('dismissed');
+    }
+    this.answerScenario = 'none';
+    this.answerResult = null;
+    this.answerActiveItem = null;
+    this.answerHighlightSourceId = '';
+    this.answerSingleCandidate = null;
+    this.answerFlowNotice = '';
+    this.isSearching = false;
+    this.pcBusy = false;
+  }
+
+  private cycleAnswerDemo(): void {
+    if (this.answerScenario === 'live') {
+      this.clearAnswerDemo();
+      return;
+    }
+    this.answerActiveItem = null;
+    this.answerHighlightSourceId = '';
+    if (this.answerScenario === 'none') {
+      this.answerScenario = 'group';
+      this.answerSingleCandidate = null;
+      this.answerResult = createAnswerGroupMockResult('group');
+    } else if (this.answerScenario === 'group') {
+      this.answerScenario = 'single';
+      const single = createAnswerGroupMockResult('single');
+      this.answerResult = single;
+      this.answerSingleCandidate = (single.groups.length > 0 && single.groups[0].items.length > 0)
+        ? this.answerItemToCandidate(single.groups[0].items[0]) : null;
+    } else if (this.answerScenario === 'single') {
+      this.answerScenario = 'no_support';
+      this.answerSingleCandidate = null;
+      this.answerResult = createAnswerGroupMockResult('no_support');
+    } else {
+      this.clearAnswerDemo();
+    }
+  }
+
+  private answerItemToCandidate(item: AnswerItem): PcBridgeCandidate {
+    const snippetCodepoints = Array.from(item.snippet).length;
+    const totalCodepoints = Array.from(item.full_text).length;
+    return {
+      article_id: item.article_id,
+      doc_id: item.doc_id,
+      doc_title: item.doc_title,
+      version_id: item.version_id,
+      article_no: item.article_no,
+      chapter: item.chapter !== undefined ? item.chapter : '',
+      anchor: item.article_id,
+      pdf_page_start: item.pdf_page_start !== undefined ? item.pdf_page_start : 0,
+      pdf_pages_all: [],
+      source_url: item.source_url !== undefined ? item.source_url : '',
+      sha256: '',
+      snippet: item.snippet,
+      snippet_codepoints: snippetCodepoints,
+      total_codepoints: totalCodepoints,
+      truncated: item.truncated !== undefined ? item.truncated : false,
+      full_text: item.full_text,
+      fused_score: 0,
+      lexical_rank: null,
+      dense_rank: null,
+      lexical_contribution: 0,
+      dense_contribution: 0,
+      lexical_score: null,
+      dense_score: null
+    };
+  }
+
+  private onAnswerCite(group: AnswerGroup, sourceId: string): void {
+    const found = group.items.find((item: AnswerItem) => item.source_id === sourceId);
+    if (found !== undefined) this.openAnswerOrigin(found);
+  }
+
+  private openAnswerSource(item: AnswerItem): void {
+    this.answerActiveItem = item;
+    this.answerHighlightSourceId = item.source_id;
+    this.answerOriginMode = false;
+    this.previousSubPage = 'search';
+    this.activeSubPage = 'answer_reader';
+  }
+
 
   private onSystemThemeChanged(): void {
     if (this.repo.themeColorMode === 'system') { this.isDarkMode = this.systemDarkMode; this.updateSystemBarAppearance(); }
@@ -560,10 +893,11 @@ struct Index {
   private onReviewMemoryPressure(): void {
     this.reviewPreloadBlocked = true;
     clearTimeout(this.reviewPreloadTimer);
+    this.answerFlow?.onMemoryPressure();
   }
 
   private scheduleReviewPreload(): void {
-    if (!this.consentAccepted) return;
+    if (!this.consentAccepted || this.answerFlow !== null) return;
     clearTimeout(this.reviewPreloadTimer);
     if (AppStorage.get<boolean>('hcsBenchmarkActive') === true) return;
     if (!this.hcsForeground || this.reviewPreloadBlocked || this.isAIStarting || !this.searchMemory.isDepthEnabled()) return;
@@ -922,6 +1256,11 @@ struct Index {
   private async openFullOriginal(): Promise<void> {
     const doc = this.activeDoc;
     if (!doc) return;
+    this.answerOriginMode = false;
+    this.readerMatchState = '';
+    this.answerOriginTitle = '';
+    this.answerOriginPageCount = 1;
+    this.answerOriginFormat = '';
     if (doc.format === 'doc' || doc.format === 'ppt') { await this.openNativeOffice(doc);return; }
     try {
       const path = await this.repo.prepareReaderPath(doc);
@@ -935,6 +1274,8 @@ struct Index {
   private async openNativeOffice(doc: DocumentEntity): Promise<void> {
     if (this.nativeOfficeOpening) return;
     this.nativeOfficeOpening = true;
+    this.answerOriginMode = false;
+    this.readerMatchState = '';
     try {
       const path = await this.repo.prepareReaderPath(doc);
       if (!this.consentAccepted || this.activeDoc?.id !== doc.id) return;
@@ -967,14 +1308,62 @@ struct Index {
     if (this.importBusy || !this.pendingUris.length) return;
     this.importBusy = true; this.showImportConfirmModal = false;
     try {
-      const message = await this.repo.importFiles(this.pendingUris, this.importTargetFolder, this.importSaveMode,
+      const documents: string[] = [];
+      for (const uri of this.pendingUris) {
+        const path: string = uri.split('?')[0].toLowerCase();
+        if (path.endsWith('.lsbundle')) await this.importOfflinePackage(uri);
+        else if (path.endsWith('.gguf') && this.offlineSearch !== null) {
+          this.packageImportNotice = '正在校验本地模型';
+          const label: string = await this.offlineSearch.importModel(uri);
+          this.packageImportNotice = '已准备 ' + label;
+          if (this.activePackageId.length > 0) await this.openOfflinePackage(this.activePackageId);
+          this.showToast(this.packageImportNotice);
+        } else documents.push(uri);
+      }
+      if (documents.length === 0) return;
+      const message = await this.repo.importFiles(documents, this.importTargetFolder, this.importSaveMode,
         this.pendingImportModeType === 'version_upgrade' ? this.pendingVersionLogicalId : '');
       this.syncStateFromRepo();
       const pending = this.repo.documents.find((d: DocumentEntity) => d.versionStatus === 'pending_decision' && d.indexStatus === 'searchable');
       if (pending) { this.pendingVersionLogicalId = pending.logicalDocId; this.pendingVersionNewDocId = pending.id; this.showVersionConflictModal = true; }
       this.showToast(message);
-    } catch (error) { this.showToast((error as Error).message); }
+    } catch (error) {
+      this.packageImportNotice = (error as Error).message;
+      this.showToast(this.packageImportNotice);
+    }
     finally { this.importBusy = false; this.pendingUris = []; }
+  }
+
+  private async importOfflinePackage(uri: string): Promise<void> {
+    if (this.corpusImporter === null) await this.bootstrapAnswerServices();
+    const importer: CorpusPackageImporter | null = this.corpusImporter;
+    if (importer === null) throw new Error('资料包服务未能启动');
+    this.packageImportNotice = '正在校验资料包';
+    const started: number = Date.now();
+    const result: CorpusPackageImportResult = await importer.importPackage(uri, { activate: false });
+    if (!result.ok) {
+      hilog.warn(0x0000, 'LS_OFFLINE', 'import_rejected=%{public}s', result.code);
+      throw new Error('资料包未通过校验（' + result.code + '）');
+    }
+    await this.openOfflinePackage(result.packageId);
+    this.publishedPackages = importer.listPublished();
+    this.packageImportNotice = '已导入 ' + result.documents.length + ' 份原件';
+    hilog.info(0x0000, 'LS_OFFLINE', 'import_ms=%{public}d package_sha256=%{public}s',
+      Date.now() - started, result.archiveSha256);
+    this.showToast(this.packageImportNotice);
+  }
+
+  private async selectOfflinePackage(id: string): Promise<void> {
+    if (this.importBusy || this.packageImportBusy || id === this.activePackageId) return;
+    this.packageImportBusy = true;
+    try {
+      await this.openOfflinePackage(id);
+      this.packageImportNotice = '';
+    } catch (_) {
+      this.packageImportNotice = '资料包完整性校验失败，当前资料包仍可使用';
+    } finally {
+      this.packageImportBusy = false;
+    }
   }
 
   private async relinkActiveDocument(): Promise<void> {
@@ -1068,6 +1457,7 @@ struct Index {
    * 打开文档详情与版本管理页
    */
   private openDocumentDetail(doc: DocumentEntity): void {
+    this.answerOriginMode = false;
     this.activeDoc = doc;
     this.favoriteActive = doc.isFavorite;
     const firstChunk = this.repo.chunks.find((c: ContentChunk) => c.docId === doc.id) || null;
@@ -1077,6 +1467,7 @@ struct Index {
   }
 
   private openReaderAtDocument(doc: DocumentEntity): void {
+    this.answerOriginMode = false;
     const first = this.repo.chunks.find((chunk: ContentChunk) => chunk.docId === doc.id);
     if (first) { this.openReaderAtChunk(first, 'doc_detail'); return; }
     this.previousSubPage = 'doc_detail'; this.activeDoc = doc; this.activeChunk = null;
@@ -1087,16 +1478,52 @@ struct Index {
     this.activeSubPage = 'reader'; this.loadOriginalPage();
   }
 
+  private readingOriginalTitle(): string {
+    if (this.activeDoc !== null) return this.activeDoc.title;
+    return this.answerOriginTitle.length > 0 ? this.answerOriginTitle : '原件';
+  }
+
+  private readingOriginalPageCount(): number {
+    if (this.activeDoc !== null) return Math.max(1, this.activeDoc.totalPages);
+    return Math.max(1, this.answerOriginPageCount);
+  }
+
+  private readingOriginalFormat(): DocFormat {
+    if (this.activeDoc !== null) return this.activeDoc.format;
+    if (this.answerOriginFormat === 'xlsx') return 'xlsx';
+    if (this.answerOriginFormat === 'pptx') return 'pptx';
+    if (this.answerOriginFormat === 'docx') return 'docx';
+    if (this.answerOriginFormat === 'doc') return 'doc';
+    if (this.answerOriginFormat === 'image') return 'image';
+    return 'pdf_text';
+  }
+
+  private readingOriginalOffice(): boolean {
+    const format = this.readingOriginalFormat();
+    return format === 'xlsx' || format === 'pptx';
+  }
+
   /**
    * 层级导航返回 (05 信息架构: 保留搜索筛选与滚动位置 UXS-04)
    */
   private navigateBack(): void {
+    if (this.activeSubPage === 'answer_reader') {
+      this.answerActiveItem = null;
+      this.activeSubPage = 'search';
+      return;
+    }
     if (this.activeSubPage === 'pc_reader') {
       this.pcActiveCandidate = null;
       this.activeSubPage = 'search';
       return;
     }
     if (this.activeSubPage === 'reading_original') {
+      if (this.answerOriginMode) {
+        this.answerOriginMode = false;
+        this.previousSubPage = 'search';
+        this.activeSubPage = 'search';
+        return;
+      }
       this.activeChunk = this.repo.chunks.find((chunk: ContentChunk) => chunk.docId === this.activeDoc?.id && chunk.pageNumber === this.readerPage) || null;
       this.selectedExcerpt = this.activeChunk?.rawText || '';
       this.activeSubPage = 'reader'; this.loadOriginalPage(); return;
@@ -1141,31 +1568,37 @@ struct Index {
           this.buildSearchSetup();
         } else if (this.activeSubPage === 'search') {
           this.buildSearchPage();
-        } else if (this.activeSubPage === 'reading_original' && this.activeDoc && ['xlsx', 'pptx'].includes(this.activeDoc.format)) {
-          OfficeDocumentReader({ path: this.fullReaderPath, title: this.activeDoc.title, format: this.activeDoc.format,
+        } else if (this.activeSubPage === 'reading_original' && this.readingOriginalOffice()) {
+          OfficeDocumentReader({ path: this.fullReaderPath, title: this.readingOriginalTitle(), format: this.readingOriginalFormat(),
             initialPage: this.readerPage, dark: this.isDarkMode, favorite: this.favoriteActive,
             highlightJson: JSON.stringify(this.readerHighlightTerms), onBack: () => this.navigateBack(),
             onFavorite: () => this.toggleActiveFavorite(), onSelectPassage: (page: number) => this.beginPassageSelection(page) })
-        } else if (this.activeSubPage === 'reading_original' && this.activeDoc) {
-          OriginalDocumentReader({ path: this.fullReaderPath, title: this.activeDoc.title, pageCount: this.activeDoc.totalPages,
+        } else if (this.activeSubPage === 'reading_original' && this.fullReaderPath.length > 0) {
+          OriginalDocumentReader({ path: this.fullReaderPath, title: this.readingOriginalTitle(), pageCount: this.readingOriginalPageCount(),
             initialPage: this.readerPage, pageDirection: this.readingDirection, matchPage: this.readerHitPage, matchText: this.readerHighlightText,
             matchContext: this.readerHighlightContext, matchOffset: this.readerHighlightOffset,
-            matchBoxes: this.readerHighlightBoxes,
-            pdf: this.activeDoc.format !== 'image', dark: this.isDarkMode,
-            favorite: this.favoriteActive, savedMarks: this.userMarks.filter((mark: UserMark) => mark.docId === this.activeDoc?.id),
-            onFavorite: () => { this.toggleActiveFavorite(); },
-            onRangeAction: (range: NativeTextRange, type: MarkType) => { this.handleNativeRange(range, type); },
+            matchBoxes: this.readerHighlightBoxes, matchState: this.readerMatchState,
+            pdf: this.readingOriginalFormat() !== 'image', dark: this.isDarkMode,
+            favorite: !this.answerOriginMode && this.favoriteActive, savedMarks: !this.answerOriginMode && this.activeDoc !== null
+              ? this.userMarks.filter((mark: UserMark) => mark.docId === this.activeDoc?.id) : [],
+            onFavorite: () => { if (!this.answerOriginMode) this.toggleActiveFavorite(); },
+            onRangeAction: (range: NativeTextRange, type: MarkType) => {
+              if (!this.answerOriginMode) this.handleNativeRange(range, type);
+            },
             onSelectPassage: (page: number) => { this.beginPassageSelection(page); },
             onMarkTap: (id: string) => { const mark = this.repo.userMarks.find((item: UserMark) => item.id === id); if (mark) this.editMark(mark); },
+            onMatchResolved: (page: number, found: boolean) => { this.handleAnswerMatchResolved(page, found); },
             onBack: () => { this.navigateBack(); }, onPageChange: (page: number) => {
               this.readerPage = page;
-              if (this.activeDoc) {
+              if (!this.answerOriginMode && this.activeDoc !== null) {
                 const chunk = this.repo.chunks.find((item: ContentChunk) => item.docId === this.activeDoc?.id && item.pageNumber === page);
                 this.repo.recordReading(this.activeDoc.id, chunk?.id || '', page);
               }
             } })
         } else if (this.activeSubPage === 'pc_reader') {
           this.buildPcSourcePage();
+        } else if (this.activeSubPage === 'answer_reader') {
+          this.buildAnswerSourcePage();
         } else if (this.activeSubPage === 'reader') {
           this.buildReaderPage();
         } else if (this.activeSubPage === 'about') {
@@ -1676,6 +2109,7 @@ struct Index {
 
 
         if (this.activeSubPage !== 'folder_documents') {
+        this.buildOfflinePackages()
         // 用户资料占用与实际资料数量
         Column({ space: 8 }) {
           Row() {
@@ -1869,7 +2303,9 @@ struct Index {
   // ============================================================================
   @Builder
   buildPcSearchBody() {
-    if (this.pcBusy) {
+    if (this.answerResult !== null) {
+      this.buildAnswerResultBody();
+    } else if (this.pcBusy) {
       Column({ space: 12 }) {
         LoadingProgress().width(28).height(28).color('#2563EB')
         Text(this.pcStatus === 'checking_health' ? '正在检查本机模型…' : '正在等待手机本地检索…')
@@ -2038,6 +2474,178 @@ struct Index {
   }
 
   @Builder
+  buildOfflinePackages() {
+    Column({ space: 8 }) {
+      Row() {
+        Text('离线资料包').fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.textPrimary())
+        Blank()
+        Button('导入').fontSize(12).height(32).enabled(!this.importBusy && !this.packageImportBusy)
+          .onClick(() => { this.chooseImport(); })
+      }.width('100%')
+      ForEach(this.publishedPackages, (record: CorpusPackageRecord) => {
+        Button((record.documents[0]?.title ?? '资料包') + ' · ' + (record.documents[0]?.version_id.slice(0, 8) ?? ''))
+          .width('100%').height(36).fontSize(12)
+          .fontColor(this.textPrimary())
+          .backgroundColor(this.activePackageId === record.package_id ? (this.isDarkMode ? '#203A64' : '#DBEAFE') : this.cardBg())
+          .enabled(!this.importBusy && !this.packageImportBusy)
+          .onClick(() => { this.selectOfflinePackage(record.package_id); })
+      }, (record: CorpusPackageRecord) => record.package_id)
+      if (this.packageImportNotice.length > 0) {
+        Text(this.packageImportNotice).fontSize(12).fontColor(this.textSecondary()).width('100%')
+      }
+    }.width('88%').alignItems(HorizontalAlign.Start).padding(14).backgroundColor(this.cardBg()).borderRadius(16)
+  }
+
+  @Builder
+  buildAnswerResultBody() {
+    if (this.answerResult !== null) {
+      if (this.answerResult.mode === 'no_support') {
+        Column({ space: 10 }) {
+          AppIcon({ name: 'search', iconSize: 38, iconColor: this.textMuted(), strokeW: 1.8 })
+          Text(this.answerFlowNotice.length > 0 ? this.answerFlowNotice
+            : this.answerResult.notice !== undefined && this.answerResult.notice.length > 0
+              ? this.answerResult.notice : '未找到可支撑该问题的原文')
+            .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.textPrimary())
+            .textAlign(TextAlign.Center).padding({ left: 32, right: 32 })
+          Row({ space: 10 }) {
+            Button('重试').fontSize(13).fontColor('#FFFFFF').backgroundColor('#2563EB')
+              .height(34).borderRadius(17).onClick(() => { this.retryPcSearch(); })
+            Button('退出').fontSize(13).fontColor('#2563EB').backgroundColor(this.cardBg())
+              .height(34).borderRadius(17).onClick(() => { this.clearAnswerDemo(); })
+          }
+        }
+        .width('100%').padding({ top: 64 }).alignItems(HorizontalAlign.Center)
+      } else {
+        List({ space: 12, scroller: this.searchListScroller }) {
+          ListItem() {
+            this.buildAnswerMetaBar()
+          }
+          if (this.answerFlowNotice.length > 0) {
+            ListItem() {
+              this.buildAnswerFlowNoticeBar()
+            }
+          }
+          ForEach(this.answerResult.groups, (group: AnswerGroup) => {
+            ListItem() {
+              AnswerGroupCard({
+                group: group,
+                dark: this.isDarkMode,
+                selectedSourceId: this.answerHighlightSourceId,
+                onClickItem: (sourceId: string) => { this.onAnswerCite(group, sourceId); }
+              })
+            }
+          }, (group: AnswerGroup) => group.group_id + ':' + group.completeness + ':' + (group.missing_note ?? '') + ':' + group.summary.status + ':' + group.summary.text.length + ':' + group.items.map((it: AnswerItem) => it.source_id + '=' + it.role_tag).join(','))
+        }
+        .width('100%').layoutWeight(1)
+        .padding({ left: 20, right: 20, bottom: 28 })
+        .scrollBar(BarState.Off)
+      }
+    }
+  }
+
+  @Builder
+  buildAnswerMetaBar() {
+    if (this.answerScenario === 'live') {
+      Row({ space: 8 }) {
+        Text('Sag2').fontSize(11).fontWeight(FontWeight.Bold).fontColor('#1D4ED8')
+          .padding({ left: 9, right: 9, top: 3, bottom: 3 })
+          .backgroundColor('#DBEAFE').borderRadius(8)
+        Text(this.isSearching ? '首批候选 · 核对中' : '核对结果 · 待回看原件')
+          .fontSize(12).fontColor(this.textSecondary()).layoutWeight(1)
+        Text('退出').fontSize(12).fontColor('#2563EB').padding(6)
+          .onClick(() => { this.clearAnswerDemo(); })
+      }
+      .width('100%').padding(10)
+      .backgroundColor(this.isDarkMode ? 'rgba(37, 99, 235, 0.12)' : '#EFF6FF').borderRadius(12)
+    } else {
+      this.buildAnswerDemoBar()
+    }
+  }
+
+  @Builder
+  buildAnswerFlowNoticeBar() {
+    Row({ space: 8 }) {
+      AppIcon({ name: 'info', iconSize: 16, iconColor: '#B45309', strokeW: 2.0 })
+      Text(this.answerFlowNotice).fontSize(12).lineHeight(18).fontColor('#92400E').layoutWeight(1)
+    }
+    .width('100%').padding(10)
+    .backgroundColor(this.isDarkMode ? 'rgba(180, 83, 9, 0.18)' : '#FEF3C7').borderRadius(12)
+  }
+
+  @Builder
+  buildAnswerDemoBar() {
+    Row({ space: 8 }) {
+      Text('演示夹具').fontSize(11).fontWeight(FontWeight.Bold).fontColor('#7C3AED')
+        .padding({ left: 9, right: 9, top: 3, bottom: 3 })
+        .backgroundColor(this.isDarkMode ? 'rgba(124,58,237,0.2)' : '#EDE9FE').borderRadius(8)
+      Text(this.answerResult !== null && this.answerResult.notice !== undefined
+        && this.answerResult.notice.length > 0
+        ? this.answerResult.notice : '非真实检索产物，仅用于 UI 自检')
+        .fontSize(12).fontColor(this.textSecondary()).layoutWeight(1)
+      Text('退出').fontSize(12).fontColor('#2563EB').padding(6)
+        .onClick(() => { this.clearAnswerDemo(); })
+    }
+    .width('100%').padding(10)
+    .backgroundColor(this.isDarkMode ? 'rgba(124,58,237,0.10)' : '#F5F3FF').borderRadius(12)
+  }
+
+  @Builder
+  buildAnswerSourcePage() {
+    Column() {
+      Row({ space: 10 }) {
+        Row({ space: 4 }) {
+          AppIcon({ name: 'back', iconSize: 20, iconColor: '#2563EB', strokeW: 2.0 })
+          Text('返回答案组').fontSize(14).fontWeight(FontWeight.Medium).fontColor('#2563EB')
+        }.onClick(() => { this.navigateBack(); })
+
+        Text(this.answerActiveItem?.doc_title || '条款原文')
+          .fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.textPrimary())
+          .layoutWeight(1).textAlign(TextAlign.Center).maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .width('100%').padding({ left: 24, right: 24, top: 20, bottom: 16 })
+
+      Scroll() {
+        Column({ space: 14 }) {
+          Row({ space: 6 }) {
+            Text('[' + (this.answerActiveItem?.source_id || 'S1') + ']')
+              .fontSize(11).fontColor('#1D4ED8')
+              .padding({ left: 9, right: 9, top: 3, bottom: 3 })
+              .backgroundColor('#DBEAFE').borderRadius(8)
+            if (this.answerActiveItem?.role_tag) {
+              Text(this.answerActiveItem?.role_tag || '').fontSize(11).fontColor('#B45309')
+                .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                .backgroundColor('#FEF3C7').borderRadius(8)
+            }
+          }.width('100%')
+
+          Text(this.answerActiveItem?.doc_title || '')
+            .fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.textPrimary()).width('100%')
+          Text('第 ' + (this.answerActiveItem?.pdf_page_start ?? 0) + ' 页 · '
+            + (this.answerActiveItem?.article_no || '') + ' · '
+            + (this.answerActiveItem?.version_id || ''))
+            .fontSize(12).fontColor(this.textMuted()).width('100%')
+          Text(this.answerActiveItem?.full_text || '')
+            .fontSize(15).lineHeight(25).fontColor(this.isDarkMode ? '#E2E8F0' : '#1F2937')
+            .width('100%')
+          if (this.answerActiveItem?.truncated) {
+            Text('片段为原文前缀摘录（演示夹具，非完整原文）')
+              .fontSize(12).fontColor(this.textMuted()).width('100%')
+          }
+          Text('来源：' + (this.answerActiveItem?.source_url || ''))
+            .fontSize(12).fontColor(this.textMuted()).width('100%')
+          Text(this.pcConstantNotice)
+            .fontSize(12).fontColor(this.textSecondary()).width('100%')
+        }
+        .width('100%').padding({ left: 24, right: 24, bottom: 40 })
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1).scrollBar(BarState.Off).width('100%')
+    }
+    .width('100%').height('100%')
+  }
+
+  @Builder
   buildSearchPage() {
     Column() {
       // 顶部返回按钮与胶囊搜索框
@@ -2095,7 +2703,7 @@ struct Index {
       // PC 固定语料与手动控制
       Scroll() {
         Row({ space: 8 }) {
-          Text('内置公开语料 12 条')
+          Text(this.answerFlow !== null ? '离线资料包 · 本地模型' : '内置公开语料 12 条')
             .fontSize(13).fontWeight(FontWeight.Bold).fontColor('#1D4ED8')
             .padding({ left: 15, right: 15, top: 7, bottom: 7 })
             .backgroundColor(this.isDarkMode ? '#1E3A8A' : '#DCEBFF')
@@ -2118,6 +2726,18 @@ struct Index {
             .backgroundColor(this.pcTopK === 7 ? (this.isDarkMode ? '#1E3A8A' : '#DCEBFF') : (this.isDarkMode ? '#151F32' : '#FFFFFF'))
             .borderRadius(16).border({ width: 1, color: this.pcTopK === 7 ? '#93C5FD' : this.borderSubtle() })
             .onClick(() => { this.setPcTopK(7); })
+
+          Text(this.answerDemoLabel())
+            .fontSize(13)
+            .fontWeight(this.answerScenario === 'none' ? FontWeight.Regular : FontWeight.Bold)
+            .fontColor(this.answerScenario === 'none' ? this.textSecondary() : '#1D4ED8')
+            .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+            .backgroundColor(this.answerScenario === 'none'
+              ? (this.isDarkMode ? '#151F32' : '#FFFFFF')
+              : (this.isDarkMode ? '#1E3A8A' : '#DCEBFF'))
+            .borderRadius(16)
+            .border({ width: 1, color: this.answerScenario === 'none' ? this.borderSubtle() : '#93C5FD' })
+            .onClick(() => { this.cycleAnswerDemo(); })
 
           Text(this.pcStatus === 'checking_health' ? '检查中…' : '检查服务')
             .fontSize(13).fontColor(this.textSecondary())
@@ -2178,7 +2798,7 @@ struct Index {
 
         Blank()
 
-        Text('12 条公开语料').fontSize(13).fontColor(this.textSecondary())
+        Text(this.answerFlow !== null ? '已加载本地离线包' : '12 条公开语料').fontSize(13).fontColor(this.textSecondary())
       }
       .width('100%')
       .padding({ left: 20, right: 20, top: 4, bottom: 10 })

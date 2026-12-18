@@ -1,0 +1,97 @@
+{
+  "experiment_id": "verbatim_scope_v4_pool_expand_20261129",
+  "prompt_version": "verbatim_scope_v4",
+  "prompt_template": "你是条款槽位抽取器。只处理本条，只输出严格 JSON，不要输出解释。\n输出格式：{\"scope_tag\":\"\",\"defined_terms\":[],\"actions\":[]}\n\n一、先抽 defined_terms。只抽有明示定义标记的术语，且术语必须逐字出现在原文。一条中可能有多个定义句，逐个处理，不要只取第一个：\n1. “所称 X，是指/指/系指/包括” → X；\n2. “X 分为 Y、Z”或“X 包括 Y、Z” → X、Y、Z；\n3. “X 称为 Y” → X、Y。\n只在正文中被提及、被维护、被进入、被适用，但没有定义标记的 X，不要抽。术语只保留原文短名称，不写解释，不泛化成上位词。\n\n二、再抽 scope_tag。优先定位动作和责任人之前的适用条件，从该条件中只抄类别名：\n1. 若句首有“对/实施/属于 X”，或“X 开工前/期间/时/后”，或“X 在……后”，scope_tag 为 X；即使下文出现其他人、部门和动作，也使用这个 X。\n2. 对“对进入 X 的人员、物品进行……”这类结构，scope_tag 抄“进入 X 的人员、物品”或“X 的人员、物品”，不要只抄 X。\n3. 无具体类别时，scope_tag 可填最具体适用对象名称或空字符串。\n4. scope_tag 必须是原文连续子串，2-20 字；不得改写、概括、拼接，不得输出“同版适用范围”“本规程”“本办法”等模板词或法规名。\n5. 原文有明示分类/等级（Ⅰ级、Ⅱ级、特级、一等、二等、高速、普速、营业线、邻近营业线、正式、临时）时，保留“等级/分类+类别名”的短名称。\n\n三、actions 只抄本条要求或许可的动作短语，没有则 []。\n四、scope_tag 与 defined_terms 独立。\n\n示例：\n原文：本办法所称铁路建设工程勘察，是指……。本办法所称铁路建设工程设计，是指……。\n输出：{\"scope_tag\":\"\",\"defined_terms\":[\"铁路建设工程勘察\",\"铁路建设工程设计\"],\"actions\":[]}\n\n原文：铁路建设工程设计在勘察成果验收后开展，初步设计依法需经审批的，应当经有关部门批准。\n输出：{\"scope_tag\":\"铁路建设工程设计\",\"defined_terms\":[],\"actions\":[\"经有关部门批准\"]}\n\n原文：对进入高速铁路车站的人员、物品进行安全检查。\n输出：{\"scope_tag\":\"进入高速铁路车站的人员、物品\",\"defined_terms\":[],\"actions\":[\"进行安全检查\"]}\n\n原文：铁路运输企业应当维护高速铁路车站秩序。\n输出：{\"scope_tag\":\"\",\"defined_terms\":[],\"actions\":[\"维护高速铁路车站秩序\"]}\n\n原文：Ⅰ级风险作业开工前，施工单位应提交风险确认单。\n输出：{\"scope_tag\":\"Ⅰ级风险作业\",\"defined_terms\":[],\"actions\":[\"提交风险确认单\"]}\n\n原文：高架桥加固施工分为不停运加固与停运加固。\n输出：{\"scope_tag\":\"\",\"defined_terms\":[\"高架桥加固施工\",\"不停运加固\",\"停运加固\"],\"actions\":[]}\n\n条款原文：\n{article_text}",
+  "model": "qwen2.5:7b",
+  "ollama_host": "127.0.0.1",
+  "ollama_port": 11434,
+  "temperature": 0,
+  "num_predict": 384,
+  "timeout_seconds": 90,
+  "corpus_db": "v2_pipeline/builder/artifacts_llm_20261129/ls_corpus.db",
+  "isolation_manifest": "v2_pipeline/builder/slot_experiments/pool_dev_split_20261129.json",
+  "cache_path": "v2_pipeline/builder/slot_experiments/cache_verbatim_scope_v4_pool_expand_20261129.jsonl",
+  "report_path": "v2_pipeline/builder/slot_experiments/reports/verbatim_scope_v4_pool_expand_20261129.json",
+  "plan_report_path": "v2_pipeline/builder/slot_experiments/reports/slot_experiment_plan_v4_pool_expand_20261129.json",
+  "sample_id": "pool_dev_expand_fixed_20261129",
+  "sample_doc_ids": [
+    "rail_03",
+    "rail_04",
+    "rail_05",
+    "rail_06",
+    "rail_07",
+    "rail_08",
+    "rail_10",
+    "rail_11",
+    "rail_13",
+    "rail_14",
+    "rail_17",
+    "rail_18"
+  ],
+  "sample_selection_rule": "all 12 pool-only documents; reuse original 5 V4 slot cache read-only; extract remaining 7 pool-only documents",
+  "df_min": 2,
+  "df_max": 5,
+  "blocked_scope_tags": [
+    "同版适用范围"
+  ],
+  "min_scope_len": 2,
+  "max_scope_len": 20,
+  "min_term_len": 2,
+  "max_term_len": 64,
+  "require_scope_in_target_text": true,
+  "require_term_in_source_text": true,
+  "require_no_direct_reference": true,
+  "require_source_definition_cue": true,
+  "reject_target_definition_clause": true,
+  "strong_definition_cues": [
+    "所称",
+    "是指",
+    "系指",
+    "称为",
+    "分为",
+    "包括"
+  ],
+  "bge_model_path": "harmony_native/entry/src/main/resources/rawfile/embedding/bge-small-zh.ms",
+  "bge_manifest_path": "harmony_native/entry/src/main/resources/rawfile/embedding/model-manifest.json",
+  "previous_round": {
+    "experiment_id": "verbatim_scope_v4_20261129",
+    "sample_articles": 236,
+    "raw_exact_pairs": 32,
+    "accepted_pairs": 1,
+    "accepted": [
+      {
+        "source": "rail_13_art003",
+        "target": "rail_13_art011",
+        "term": "铁路建设工程设计",
+        "df": 5
+      }
+    ]
+  },
+  "sample_manifest_path": "v2_pipeline/builder/slot_experiments/samples_pool_dev_expand_fixed_20261129.json",
+  "new_doc_ids": [
+    "rail_03",
+    "rail_05",
+    "rail_08",
+    "rail_10",
+    "rail_14",
+    "rail_17",
+    "rail_18"
+  ],
+  "reuse_doc_ids": [
+    "rail_04",
+    "rail_06",
+    "rail_07",
+    "rail_11",
+    "rail_13"
+  ],
+  "reuse_cache_paths": [
+    "v2_pipeline/builder/slot_experiments/cache_verbatim_scope_v4_20261129.jsonl"
+  ],
+  "frozen_at_utc": "2026-11-29T00:00:00Z",
+  "code_base": "3417804",
+  "dependencies": [
+    "Python 3.13.2",
+    "Ollama qwen2.5:7b",
+    "v2_pipeline.builder.slot_experiments.run_slot_experiment"
+  ]
+}

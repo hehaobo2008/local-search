@@ -1,0 +1,20 @@
+# ============================================================================
+# LS v2 SAG2 one-hop decision grammar (Phase 0 draft, UTF-8)
+# JSON structure only. Runtime MUST additionally enforce:
+#   * selected_ids / roles keys / cited ids only use authorized candidate IDs;
+#   * no duplicate selected_ids; role-map keys map to selected_ids;
+#   * NEED_HOP requires a bridge_query; PARTIAL requires missing_aspect;
+#   * joint decision rejects version conflicts; total hops <= 2 (hop1 + hop2).
+# The <50-token budget is enforced by the real Qwen tokenizer, the generation
+# budget, and full-output validation on device. Consumers MUST reject JSON that
+# was truncated by the generation budget. ID range is S1..S99.
+# ============================================================================
+root ::= "{" ws "\"status\":" ws status "," ws "\"selected_ids\":" ws id-array "," ws "\"roles\":" ws role-map "," ws "\"bridge_query\":" ws short-string "," ws "\"missing_aspect\":" ws short-string ws "}"
+status ::= "\"COMPLETE\"" | "\"NEED_HOP\"" | "\"PARTIAL\"" | "\"NO_SUPPORT\""
+id-array ::= "[" ws (source-id (ws "," ws source-id)*)? ws "]"
+role-map ::= "{" ws (role-pair (ws "," ws role-pair)*)? ws "}"
+role-pair ::= source-id ws ":" ws short-string
+source-id ::= "\"S" [1-9] [0-9]? "\""
+short-string ::= "\"" char* "\""
+char ::= [^"\\\x7F\x00-\x1F] | "\\" (["\\/bfnrt])
+ws ::= [ \t\n]*

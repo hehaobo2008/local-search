@@ -26,3 +26,19 @@ venv/
 .env.*
 *.pem
 *.key
+
+# Local models, indexes and experiment outputs
+*.gguf
+*.onnx
+*.ms
+*.p7b
+*.p12
+*.pfx
+*.jks
+.security/
+v2_pipeline/builder/artifacts*/
+v2_pipeline/builder/slot_experiments/cache_*
+v2_pipeline/builder/slot_experiments/reports/
+v2_pipeline/eval/reports/
+harmony_native/entry/src/main/cpp/build-host/
+harmony_native/entry/src/main/cpp/third_party/llama.cpp/

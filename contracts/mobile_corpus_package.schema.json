@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LS Mobile Corpus Package Manifest",
+  "type": "object",
+  "required": ["format", "corpus_schema", "parent_schema", "source_revision", "documents", "files"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "ls-package-1"},
+    "corpus_schema": {"const": "ls-v2-1"},
+    "parent_schema": {"enum": ["ls-parents-1", "single-row"]},
+    "source_revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "documents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["doc_id", "version_id", "title", "original_path", "pdf_page_count"],
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": {"type": "string", "minLength": 1, "maxLength": 256},
+          "version_id": {"type": "string", "minLength": 1, "maxLength": 128},
+          "title": {"type": "string", "minLength": 1, "maxLength": 512},
+          "original_path": {"$ref": "#/$defs/originalPath"},
+          "pdf_page_count": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["path", "bytes", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "anyOf": [
+              {"enum": ["ls_corpus.db", "vectors.f32"]},
+              {"$ref": "#/$defs/originalPath"}
+            ]
+          },
+          "bytes": {"type": "integer", "minimum": 1},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "originalPath": {"type": "string", "pattern": "^originals/[0-9a-f]{64}\\.pdf$"}
+  }
+}

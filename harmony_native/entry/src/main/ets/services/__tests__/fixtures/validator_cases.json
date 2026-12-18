@@ -1,0 +1,446 @@
+[
+  {
+    "decision": {
+      "status": "COMPLETE",
+      "selected_ids": [
+        "S1"
+      ],
+      "roles": {
+        "S1": "x"
+      },
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": ""
+  },
+  {
+    "decision": {
+      "status": "COMPLETE",
+      "selected_ids": [
+        "S99"
+      ],
+      "roles": {},
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": "id_not_authorized"
+  },
+  {
+    "decision": {
+      "status": "COMPLETE",
+      "selected_ids": [
+        "S1",
+        "S1"
+      ],
+      "roles": {},
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": "duplicate_id"
+  },
+  {
+    "decision": {
+      "status": "NEED_HOP",
+      "selected_ids": [],
+      "roles": {},
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": "need_hop_missing_bridge"
+  },
+  {
+    "decision": {
+      "status": "PARTIAL",
+      "selected_ids": [
+        "S1"
+      ],
+      "roles": {},
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": "partial_missing_aspect"
+  },
+  {
+    "decision": {
+      "status": "PARTIAL",
+      "selected_ids": [],
+      "roles": {},
+      "bridge_query": "",
+      "missing_aspect": "缺"
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": "partial_without_selection"
+  },
+  {
+    "decision": {
+      "status": "NO_SUPPORT",
+      "selected_ids": [
+        "S1"
+      ],
+      "roles": {},
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": "no_support_has_candidates"
+  },
+  {
+    "decision": {
+      "status": "COMPLETE",
+      "selected_ids": [
+        "S1",
+        "S2"
+      ],
+      "roles": {},
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": "version_conflict"
+  },
+  {
+    "decision": {
+      "status": "COMPLETE",
+      "selected_ids": [
+        "S1"
+      ],
+      "roles": {
+        "S2": "x"
+      },
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": "role_key_not_selected"
+  },
+  {
+    "decision": {
+      "status": "COMPLETE",
+      "selected_ids": [],
+      "roles": {},
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": "complete_without_selection"
+  },
+  {
+    "decision": {
+      "status": "COMPLETE",
+      "selected_ids": [
+        "S1"
+      ],
+      "roles": {},
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 60,
+      "token_budget": 50,
+      "truncated": false
+    },
+    "expected_code": "token_budget"
+  },
+  {
+    "decision": {
+      "status": "COMPLETE",
+      "selected_ids": [
+        "S1"
+      ],
+      "roles": {},
+      "bridge_query": "",
+      "missing_aspect": ""
+    },
+    "ctx": {
+      "authorized_ids": [
+        "S1",
+        "S2"
+      ],
+      "candidates": [
+        {
+          "sourceId": "S1",
+          "docId": "d1",
+          "versionId": "v1",
+          "scopeTag": "s1"
+        },
+        {
+          "sourceId": "S2",
+          "docId": "d1",
+          "versionId": "v2",
+          "scopeTag": "s2"
+        }
+      ],
+      "hop": 1,
+      "max_hops": 2,
+      "token_count": 12,
+      "token_budget": 50,
+      "truncated": true
+    },
+    "expected_code": "truncated_output"
+  }
+]

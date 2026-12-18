@@ -1,0 +1,21 @@
+# Native build outputs
+build/
+build-*/
+out/
+*.log
+*.o
+*.so
+*.a
+*.dylib
+*.obj
+*.lib
+*.exp
+*.pdb
+
+# Local third-party source checkouts (pinned via scripts, not committed)
+third_party/llama.cpp/
+third_party/models/
+
+# Local model weights / gguf (never commit weights)
+*.gguf
+models/

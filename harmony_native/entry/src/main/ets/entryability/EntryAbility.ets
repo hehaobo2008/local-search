@@ -3,6 +3,7 @@ import { OnDeviceAIEngine } from '../services/OnDeviceAIEngine';
 import { SearchUiProbe } from '../services/SearchUiProbe';
 import { LocalSearchMemory } from '../services/LocalSearchMemory';
 import { ImportBackgroundGuard } from '../services/ImportBackgroundGuard';
+import { SearchRuntimeBudget } from '../services/SearchRuntimeBudget';
 import { AbilityConstant, ConfigurationConstant, Configuration, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
@@ -12,6 +13,7 @@ const DOMAIN = 0x0000;
 export default class EntryAbility extends UIAbility {
   private mainWindow: window.Window | null = null;
   private importProbe: SearchUiProbe = new SearchUiProbe();
+  private startedAt: number = 0;
 
   // In-process instrumentation uses the same service owners as Index. These
   // methods are not Want/IPC commands and cannot import external payloads.
@@ -36,6 +38,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    this.startedAt = Date.now();
     AppStorage.setOrCreate('hcsForeground', true);
     AppStorage.setOrCreate('systemDarkMode', this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
     this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
@@ -63,6 +66,7 @@ export default class EntryAbility extends UIAbility {
         return;
       }
       hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
+      hilog.info(DOMAIN, 'LS_OFFLINE', 'ability_to_first_page_ms=%{public}d', Date.now() - this.startedAt);
     });
   }
 
@@ -83,6 +87,11 @@ export default class EntryAbility extends UIAbility {
     AppStorage.setOrCreate('systemDarkMode', config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
   }
   onMemoryLevel(level: AbilityConstant.MemoryLevel): void {
+    if (level === AbilityConstant.MemoryLevel.MEMORY_LEVEL_LOW) {
+      SearchRuntimeBudget.getInstance().onMemoryWarning('low');
+    } else if (level === AbilityConstant.MemoryLevel.MEMORY_LEVEL_CRITICAL) {
+      SearchRuntimeBudget.getInstance().onMemoryWarning('critical');
+    }
     const previous = AppStorage.get<number>('hcsMemoryPressure') || 0;
     AppStorage.setOrCreate('hcsMemoryPressure', previous + 1);
   }

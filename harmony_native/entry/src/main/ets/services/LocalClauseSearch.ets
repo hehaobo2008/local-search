@@ -1,6 +1,11 @@
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { BundledTextEmbedding } from './BundledTextEmbedding';
+import { SqliteClauseStore } from './SqliteClauseStore';
+import { Sag2RetrievalFlow } from './Sag2RetrievalFlow';
+import { MockLocalLlmBridge } from './MockLocalLlmBridge';
+import { ClauseReader, QueryEmbedder } from './Sag2Types';
+import { LocalLlmBridge } from './LocalLlmBridge';
 
 export interface PublicClause {
   article_id: string; doc_id: string; doc_title: string; version_id: string; article_no: string;
@@ -143,4 +148,17 @@ export class LocalClauseSearch {
     return { hits: hits, neural: neural, indexed: this.vectors.length, dimension: qv.length,
       queryNorm: qnorm, embedMs: embedMs, indexMs: indexMs, totalMs: Date.now() - started, error: error };
   }
+}
+// SAG2 store-backed 检索入口：以只读 ls_corpus.db + vectors.f32 取代 12 条夹具硬编码。
+// 总规划师联调时用 createClauseStore() 打开资产、BundledTextEmbedding 作 QueryEmbedder、真实 Qwen 桥替换 Mock。
+export function createClauseStore(): SqliteClauseStore {
+  return new SqliteClauseStore();
+}
+
+export function createMockLlmBridge(): LocalLlmBridge {
+  return new MockLocalLlmBridge();
+}
+
+export function createSag2Flow(reader: ClauseReader, embedder: QueryEmbedder, bridge: LocalLlmBridge): Sag2RetrievalFlow {
+  return new Sag2RetrievalFlow(reader, embedder, bridge);
 }

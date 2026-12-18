@@ -1,5 +1,6 @@
 .hvigor/
 .hvigor_home/
+.cxx/
 .idea/
 build/
 node_modules/

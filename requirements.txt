@@ -1,6 +1,9 @@
 # Python 3.13.2 (tested)
 # Task A: corpus parsing and locator verification
 pypdf==6.21.1
+PyMuPDF==2.0
+# Local CPU optical hints for sparse vector-only PDF pages
+rapidocr-onnxruntime==1.2.3
 lxml==6.1.3
 
 # Task B: Chinese lexical + semantic retrieval

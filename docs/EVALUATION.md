@@ -2,7 +2,11 @@
 
 [返回首页](../README.md)
 
-## 先区分版本与口径
+## 电脑离线手册库
+
+2026 年 12 月的电脑端验证分别记录了[首次对照](../v2_pipeline/manual_library/verification/2026-12-12-answer-coverage/README.md)和[复合提问与引用覆盖](../v2_pipeline/manual_library/verification/2026-12-12-coverage-review/README.md)。这些是开发回归数据，按答案卡是否覆盖全部评分点来计数。下方的早期条款检索采用另一套题目和指标。
+
+## 早期研究版
 
 本页导航的是仓库中已经存在的早期研究记录，不是一次新评测。本次文档整理没有运行模型、刷新分数或完成全新克隆验收。后续本机 LS20/PN30 与此仓库的双文档 Task B 不是同一版本，不合并成绩。
 

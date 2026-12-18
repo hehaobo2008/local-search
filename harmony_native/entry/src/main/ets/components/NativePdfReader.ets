@@ -34,6 +34,7 @@ export struct NativePdfReader {
   onPageChange: (page: number) => void = () => {};
   onRangeAction: (range: NativeTextRange, type: MarkType) => void = () => {};
   onMarkTap: (id: string) => void = () => {};
+  onMatchResolved: (page: number, found: boolean) => void = () => {};
   @State selectedText: string = '';
   @State paints: ViewPaint[] = [];
   @State loadError: boolean = false;
@@ -80,6 +81,7 @@ export struct NativePdfReader {
   private pendingPan: number[] = [];
   private searchHighlights: pdfViewManager.PageRects[] = [];
   private lastTouchEvent: string = '';
+  private matchReported: boolean = false;
 
   aboutToAppear(): void {
     this.alive = true;
@@ -129,6 +131,8 @@ export struct NativePdfReader {
     const request = ++this.generation;
     const result: NativePaint[] = [];
     const highlight: pdfViewManager.PageRects[] = [];
+    let matchChecked: boolean = false;
+    let matchFound: boolean = false;
     const pageCount = this.document.getPageCount();
     for (let pageNumber = Math.max(1, this.currentPage - 1); pageNumber <= Math.min(pageCount, this.currentPage + 1); pageNumber++) {
       if (!this.alive || request !== this.generation || !this.document) return;
@@ -139,12 +143,18 @@ export struct NativePdfReader {
       if (pageNumber === this.matchPage && this.matchText) {
         const boxes = this.matchBoxes.length ? this.matchBoxes : await DocumentProcessingService.locate(this.path, pageNumber - 1, this.matchText, true, this.matchContext, this.matchOffset);
         highlight.push(new pdfViewManager.PageRects(pageNumber - 1, boxes.map((box: number[]) => this.rect(box, width, height))));
+        matchChecked = true;
+        matchFound = boxes.length > 0;
       }
     }
     if (!this.alive || request !== this.generation) return;
     this.nativePaints = result;
     this.searchHighlights = highlight;
     this.paintNativeSelection(); this.requestFrame();
+    if (matchChecked && !this.matchReported) {
+      this.matchReported = true;
+      this.onMatchResolved(this.matchPage, matchFound);
+    }
   }
   private requestFrame(): void { this.frameQueue?.request(); }
   private renderFrame(): void {

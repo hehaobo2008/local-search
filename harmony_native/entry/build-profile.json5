@@ -5,5 +5,13 @@
       "name": "default"
     }
   ],
-  "buildOption": {}
+  "buildOption": {
+    "externalNativeOptions": {
+      "path": "./src/main/cpp/CMakeLists.txt",
+      "arguments": "-DLS_WITH_LLAMA_BACKEND=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-march=armv8.2-a+fp16+dotprod -DCMAKE_CXX_FLAGS=-march=armv8.2-a+fp16+dotprod",
+      "abiFilters": [
+        "arm64-v8a"
+      ]
+    }
+  }
 }

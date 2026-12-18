@@ -1,11 +1,40 @@
 # Local Search · LS
 
-## 当前源码快照
+用自然语言在手册和规范中查找依据，回到原始页码核对条款、条件和例外。电脑端可以导入自己的资料，鸿蒙端可以在设备上检索。模型、个人资料库和应用签名需在本机准备。
 
-- [鸿蒙端侧原型](harmony_native/README.md)：应用源码、内置公开样例与本地模型说明。
-- [电脑端实现参考](pc_reference/README.md)：已有检索与全文验证相关源码。下文保留此前公开研究版本的说明。
+## 从哪里开始
 
-### 找到条款，看见依据。
+| 用途 | 入口 |
+|---|---|
+| 在电脑上导入 PDF、DOCX、TXT 或 Markdown，查看引文和页码 | [离线手册库](v2_pipeline/manual_library/README.md) |
+| 在鸿蒙手机上查条款、导入离线资料包或使用本机模型 | [鸿蒙应用与构建说明](harmony_native/README.md) |
+| 了解如何区分支持、反驳、缺少规则、缺少事实和无关证据 | [五标签判定逻辑](v2_pipeline/five_label/core.py) |
+| 查阅复合问题的答全率和误标情况 | [12 月开发回归记录](v2_pipeline/manual_library/verification/2026-12-12-coverage-review/README.md) |
+| 查阅早期桌面实现、铁路条款评测与失败样例 | [原型代码](pc_reference/README.md) · [评测记录](docs/EVALUATION.md) |
+
+## 启动电脑端
+
+在仓库根目录打开终端，使用带 Tk 的 Python 3.13 和独立虚拟环境。请按[手册库说明](v2_pipeline/manual_library/README.md)配置 BGE 模型目录。需要模型辅助核对时，再准备本地 Ollama 环境。
+
+~~~sh
+python -m pip install -r requirements.txt
+python -m v2_pipeline.manual_library desktop
+~~~
+
+## 验证源码
+
+~~~sh
+python -m unittest discover -s v2_pipeline/manual_library/tests
+python -m unittest discover -s v2_pipeline/five_label/tests
+python -m unittest discover -s v2_pipeline/builder/tests
+python -m unittest discover -s v2_pipeline/eval/tests
+python -m unittest discover -s harmony_native/entry/src/main/ets/services/__tests__
+python harmony_native/entry/src/main/cpp/tools/run_host_tests.py
+~~~
+
+最后一项使用 C++17 编译器测试模拟推理后端。依赖特定模型、历史数据库或实验报告的测试在缺少数据时会跳过。公开仓库保留程序、测试样例和评测摘要，不分发原始资料库或模型权重。
+
+## 早期研究版与 Web 演示
 
 面向规范性文档的本地检索项目。用自然语言描述工作问题，定位相关条款，沿出处回看原文，把分散的依据连起来核查。
 
@@ -47,7 +76,7 @@
 
 仓库提供一个本机 Web 试跑页，内置三个任务，便于走通上述流程。检索算法统一入口为 [TaskBSystem.answer](scripts/task_b_system.py)，适合继续接入自己的界面。
 
-## 本机开始
+## 启动早期 Web 演示
 
 在克隆后的独立工作副本中，先准备 Python 虚拟环境，再执行：
 

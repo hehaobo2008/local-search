@@ -1,0 +1,106 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>LS · @@TITLE@@</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f6;color:#192c3c;font:15px/1.64 'Microsoft YaHei UI',system-ui,sans-serif;letter-spacing:.005em;overflow-wrap:anywhere}
+button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{background:#fff;border:1px solid #d8e0e4;border-radius:8px;padding:7px 13px;text-align:left}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #c68d1f;outline-offset:3px}button:hover{background:#e5f4f1;border-color:#65aa9f}a{color:#115f5b;text-underline-offset:3px}strong{font-weight:700}p{margin:6px 0}h1,h2,h3{margin:0;font-weight:650;line-height:1.45}h1{font-size:clamp(25px,3vw,34px);letter-spacing:.02em}h2{font-size:20px}h3{font-size:16px}
+header{background:#102c3e;color:white;border-top:4px solid #1ab49b}main,.top{max-width:1260px;padding:24px 28px;margin:auto}.top{padding-top:25px;padding-bottom:25px}.brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:15px}.brand span{font-size:12px;color:#a7c2cf;letter-spacing:.12em}.brand b{font:700 18px Consolas,monospace;color:#79dfc8;letter-spacing:.16em}.top p{color:#d5e2e8;margin-top:8px}.sub{font-size:13px;color:#536675}section,article{border-radius:12px;background:#fff;border:1px solid #dce4e7;margin:0 0 18px;padding:21px 23px}.tablebox{overflow-x:auto;margin:12px -10px}
+table{width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 11px;border-bottom:1px solid #e4e9eb}th{background:#f1f5f6;font-weight:600;font-size:13px;color:#405666}td:first-child,th:first-child{text-align:left}tr.chosen td{background:#e6f6f2}td button{font-size:14px;font-weight:600;padding:4px 9px}tr.chosen button{background:#0c655d;color:#fff;border-color:#0c655d}.negative{color:#9e3933;font-weight:600}.good{color:#13685a;font-weight:650}.strip{border-left:4px solid #cb9142;background:#fff7e8;padding:12px 16px;margin:12px 0;color:#714715;border-radius:0 6px 6px 0}
+details{border-top:1px solid #e1e7e8;margin-top:16px;padding-top:12px}summary{cursor:pointer;font-weight:600;color:#26566f}details p{font-size:14px;color:#405665}code,pre,.mono{font:13px/1.5 Consolas,monospace}pre{white-space:pre-wrap;background:#f2f6f7;padding:12px 14px;border-radius:6px}
+.nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:15px}.nav select{padding:7px 12px;background:white;border:1px solid #c8d6dd;border-radius:7px;max-width:100%}.nav .count{margin-left:auto;color:#557080;font-size:13px}.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:17px;align-items:start}
+aside{display:grid;gap:7px;max-height:77vh;overflow:auto;position:sticky;top:10px;padding-right:5px}aside button{display:block;padding:13px;transition:background .12s}aside button.active{border-color:#0e7369;background:#e4f6f1;box-shadow:inset 4px 0 #0e7369}aside button>span{display:block;font-size:12px;color:#526c7a;margin-bottom:4px}aside button em{font-size:14px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-style:normal}
+.cap{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:11px;flex-wrap:wrap;color:#4e6371;font-size:13px}.badge{display:inline-flex;gap:6px;background:#e5edf4;padding:4px 9px;border-radius:6px;color:#264e72;font-size:13px;font-weight:650}.SUPPORT{background:#daf4ed;color:#126754}.REFUTE{background:#eae7fa;color:#4e408f}.NO_RULE,.NEED_FACT{color:#87571a;background:#fff0d4}.IRRELEVANT{color:#50606c;background:#e7ebee}.ask{margin-top:17px;padding:16px 0 0;border-top:1px solid #dfE6E9}.ask h3{margin:8px 0 12px}.quote{display:block;width:100%;padding:13px 16px;border:1px solid #dbe5e8;border-left:3px solid #438d85;background:#f8fbfb;margin:9px 0;line-height:1.7}.quote:hover{background:#e9f7f6}.quote>span{display:block;margin-bottom:5px;font-size:12px;font-weight:600;color:#236962}.quote b{float:right;font-weight:500}.quote div{white-space:pre-wrap}.hint{background:#f1f5f8;padding:10px 14px;border-radius:7px;margin:12px 0;color:#3d5666;font-size:14px}.source{font-size:13px;color:#52677a;margin-top:16px}
+dialog{padding:0;max-width:min(1100px,97vw);width:96vw;max-height:94vh;border:0;border-radius:12px;color:inherit;box-shadow:0 15px 60px #00233433}dialog::backdrop{background:#0b2036b3}.bar{position:sticky;z-index:2;top:0;background:white;padding:12px 18px;border-bottom:1px solid #d8e2e8;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar strong{margin-right:auto}.bar a{font-size:14px}.stage{padding:13px;background:#dfe6eb;overflow:auto;max-height:76vh}.paper{position:relative;width:min(100%,960px);margin:auto;box-shadow:0 3px 10px #10203033}.paper img{display:block;width:100%;height:auto}.mark{position:absolute;background:#fbd43770;outline:1px solid #ce8e18b8;mix-blend-mode:multiply;pointer-events:none}.choices{display:flex;gap:7px}.choices:empty{display:none}.choice{padding:2px 7px}footer{padding:8px 0 24px;color:#586d78;font-size:12px}
+@media(max-width:830px){.grid{grid-template-columns:minmax(0,1fr)}aside{grid-auto-flow:column;grid-auto-columns:245px;position:static;max-height:155px;padding:0 0 5px}main,.top{padding:17px 14px}section,article{padding:16px 14px}.tablebox{margin:10px -8px}td,th{padding:9px}.nav{gap:8px}.bar{gap:7px;padding:8px}h2{font-size:18px}}
+</style></head><body><header><div class="top"><div class="brand"><b>LS / LOCAL SEARCH</b><span id="mode"></span></div><h1>@@TITLE@@</h1><p id="intro"></p></div></header>
+<main><div id="dashboard"></div>
+<div class="nav"><h2 id="heading"></h2><span id="count" class="count"></span><select aria-label="筛选样本" id="filter"></select><button id="prev" aria-label="上一题">←</button><button id="next" aria-label="下一题">→</button></div>
+<div class="grid"><aside id="cases" aria-label="题目"></aside><div id="detail"></div></div>
+<footer id="footer"></footer></main>
+<dialog id="source"><div class="bar"><strong id="caption"></strong><div class="choices" id="choices"></div><a id="pdf" target="_blank" rel="noopener">打开原始 PDF ↗</a><button id="zoom">放大</button><button id="close">关闭</button></div>
+<div class="stage"><div class="paper" id="paper"><img id="raster" alt="原文页面与引文定位框"></div></div></dialog>
+<script type="application/json" id="payload">@@DATA@@</script>
+<script>
+const $=id=>document.getElementById(id), data=JSON.parse($('payload').textContent);
+const bench=data.mode==='benchmark',pilot=data.mode==='pilot', esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABEL={SUPPORT:'有据支持',REFUTE:'明确否定',NO_RULE:'缺适用依据',NEED_FACT:'缺现场事实',IRRELEVANT:'没有关联'};
+const STATUS={COMPLETE:'模型判完整',PARTIAL:'依据不全',NEED_CLARIFY:'需补充情况',NO_SUPPORT:'未找到依据'};
+const sec=t=>(t/1000).toFixed(2)+' s', pct=(n,d)=>n+'/'+d+' · '+(100*n/d).toFixed(1)+'%', group=k=>k.replace('9b-','9B · ').replace('4b-','4B · ').replace('1.7b-','1.7B · ').replace('2048','2K').replace('4096','4K');
+let current=0,key='',pool=[],pointers=[];
+$('mode').textContent=bench?'开发回归  /  PC 本地实测':pilot?'试点抽检  /  尚未训练':'PC 本地  /  实验输出';
+$('intro').textContent=bench?'三档本地 Q4_K_M 模型，同一批 47 题，同一份授权候选。选模型和题目，再点引文查看原页。':pilot?'先核对标签、适用条件和逐字依据，再决定是否进入训练。点击原句可检查页码和高亮。':'每个判定都应回到原文核对。未给出处时请保留判断。';
+function dashboard(){
+ if(!bench){
+   if(pilot)$('dashboard').innerHTML='<section><h2>抽检范围</h2><p>'+esc(data.note)+'</p><p class="sub">本页展示拟定标签。样本只用于人工审核。候选干扰段、检索次序和模型输入可在每条底部展开。</p></section>';
+   return;
+ }
+ let lines=data.runs.map((r,i)=>{const s=r.summary;return '<tr class="'+(current===i?'chosen':'')+'"><td><button data-run="'+i+'">'+esc(group(r.name))+'</button></td><td>'+pct(s.strict,31)+'</td><td class="good">'+pct(s.aligned,31)+'</td><td>'+pct(s.coverage.cited.all,31)+'</td><td class="negative">'+s.false_controls+'/16</td><td>'+s.false_cuts+'/8</td><td>'+s.quote_highlighted+'/'+s.quote_count+'</td><td>'+sec(s.median_ms)+'</td><td>'+sec(s.p95_ms)+'</td></tr>'}).join('');
+ const s=data.runs[current].summary,c=s.coverage;
+ $('dashboard').innerHTML='<section><h2>对照结果</h2><div class="tablebox"><table><thead><tr><th>选择模型</th><th>原严格答全</th><th>再核方向</th><th>引齐整卡</th><th>反例误完整</th><th>其中删证</th><th>原页高亮</th><th>中位</th><th>P95</th></tr></thead><tbody>'+lines+'</tbody></table></div>'+
+ '<p><b>'+esc(group(data.runs[current].name))+'</b>　完整依据进入原池 '+c.original_pool.all+'/31 → 首轮可引用 '+c.first_window.all+'/31 → 实际读到 '+c.visible.all+'/31 → 卡片引齐 '+c.cited.all+'/31。共引中 '+c.cited.points+'/66 个关键点。</p>'+
+ '<div class="strip">这组有 '+s.false_controls+' 道反例被误标完整。另有 '+s.incomplete_marked_complete+' 道可答题被标完整却漏引。原页定位正确不保证判定适用。</div>'+
+ '<details><summary>口径、预算和局限</summary>'+
+ '<p>分母为 31 道可答题。原严格答全沿用封存评分器，须整体判完整且同一文档、页码的全部关键点都在卡片引文中。引齐整卡还计入待核对。再核方向要求每个小问的支持或否定方向同时符合补充判读。方向复核在出分后完成，仍可能遗漏逐问绑定错误。反例中有 8 道删证和 8 道其他缺条件或缺依据题，数值越低越好。</p>'+
+ '<p>2K 与 4K 分别为 2048 与 4096 token，已留出输出余量。每档三模型收到同一首轮内容。只在有缺口且出现未读证据时按预封存次序至多补看一次。当前组共 '+s.calls+' 次有效调用，有 '+s.invalid+' 个分问的输出未通过结构检查。</p>'+
+ '<p>PC 单题计时为模型已加载后的整段核对，包含实际发生的补查。原检索、精排、父块和页码绑定另测，中位 '+sec(data.front_ms)+'。各题时间可在下方查看。首轮 4B 的 2K 组曾因显存不足中断。这里使用各组间卸载模型后重新完整运行的六组数据，全部为电脑实测。两轮之间修正英文句末小数的断句，六组标签均未变，4B 的两档窗口在同一道删证题上换了引文。</p>'+
+ '<p>模型为 Qwen3.5-9B、Qwen3-4B-Instruct-2507 和 Qwen3-1.7B。原页按物理页号核验，六组去重后有 '+data.unique+' 处不同位置。无唯一落点的原文只作上下文，不给模型可引用编号。开发回归结果不能代表终审泛化。</p></details></section>';
+ document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{current=Number(b.dataset.run);dashboard();list()});
+}
+const filters=bench?{'all':'全部问题','false':'反例误完整','wrong':'引齐但方向不符','over':'可答但漏引误完整','ok':'答全且方向相符','gap':'卡片未引齐','cut':'删证对照','hop':'使用过补查'}:{all:'全部样本',...LABEL};
+$('filter').innerHTML=Object.entries(filters).map(([v,t])=>'<option value="'+v+'">'+esc(t)+'</option>').join('');
+function fits(r){const s=r.stats,f=$('filter').value;if(f==='all')return true;if(!bench)return r.card.items.some(i=>i.label===f);
+return ({false:!s.answerable&&s.complete,wrong:s.strict&&!r.aligned,over:s.answerable&&s.false_complete,ok:r.aligned,gap:s.answerable&&s.cited<s.needed,cut:s.deleted,hop:s.calls>1})[f]}
+function list(){
+ const set=data.runs[current];pool=set.cases.filter(fits);
+ $('heading').textContent=bench?group(set.name)+' · 逐题回查':pilot?'试点预览':'依据原句';
+ if(!pool.some(r=>r.key===key)) key=pool[0]?.key||'';
+ $('cases').innerHTML=pool.map((r,i)=>'<button data-id="'+i+'"><span>'+esc(r.key)+'　'+esc(r.tag||STATUS[r.card.status])+'</span><em>'+esc(r.card.query)+'</em></button>').join('');
+ document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{key=pool[+b.dataset.id].key;detail()});detail()
+}
+function detail(){
+ const idx=pool.findIndex(r=>r.key===key),r=pool[idx];
+ $('count').textContent=pool.length?(idx+1)+' / '+pool.length:'0';
+ if(!r){$('detail').innerHTML='<article>没有符合筛选条件的题目。</article>';return}
+ document.querySelectorAll('[data-id]').forEach(b=>b.classList.toggle('active',+b.dataset.id===idx));
+ const c=r.card,s=r.stats;
+ pointers=[];
+ let text='<article><div class="cap"><b>'+esc(r.key)+'</b><span>'+esc(r.tag||STATUS[c.status])+'</span></div><h2>'+esc(c.query)+'</h2>';
+ if(bench){
+ const desc=!s.answerable?(s.complete?'反例误完整':'反例未报完整'):s.strict?(r.aligned?'引齐且分问方向相符':'引齐但分问方向不符'):s.complete?'模型判完整，实际漏引':'尚未答全';
+ text+='<p class="hint"><b>'+desc+'</b>　'+(s.answerable?'引中 '+s.cited+'/'+s.needed+' 个要点':s.deleted?'删证反例':'条件或资料不足')+'　·　'+s.calls+' 轮　·　核对 '+sec(s.elapsed_ms)+'</p>';
+ if(r.check)text+='<p class="sub">补充方向复核　'+esc(r.check.rationale)+'</p>';
+ }
+ if(r.note)text+='<p class="hint">'+esc(r.note)+'</p>';
+ c.items.forEach((item,n)=>{
+ let mismatch=r.check&&r.check.expected[n]!==item.label;
+ text+='<div class="ask"><div class="cap"><span class="badge '+esc(item.label)+'">'+esc(item.id)+'　'+esc(LABEL[item.label])+' · '+esc(item.label)+'</span>'+
+ (item.verified?'':'<span class="negative">输出校验未通过</span>')+(mismatch?'<span class="negative">参考方向 '+esc(r.check.expected[n])+'</span>':'')+'</div><h3>'+esc(item.question)+'</h3>';
+ item.citations.forEach(cite=>{
+ let id=pointers.push(cite)-1;
+ text+='<button class="quote" data-proof="'+id+'"><span><b>回查原页 ↗</b>['+cite.id+']　PDF 第 '+cite.views.map(v=>v.page).join('、')+' 页</span><div>'+esc(cite.quote)+'</div></button>'
+ });if(!item.citations.length)text+='<p class="sub">未列出可核对的原句。</p>';text+='</div>'
+ });
+ if(bench)text+='<details><summary>分段耗时与窗口</summary><p>另测前端 '+sec(r.front_ms)+'，窗口编排 '+sec(r.packing_ms)+'。模型各轮输入和输出 token 数分别为 '+r.tokens.map(t=>t.join(' / ')).join('，')+'。</p></details>';
+ if(r.doc)text+='<p class="source">'+esc(r.doc)+'　<a href="'+esc(r.url)+'" target="_blank" rel="noopener">来源</a></p>';
+ if(r.raw)text+='<details><summary>查看实际候选与训练目标</summary><pre>'+esc(r.raw)+'</pre></details>';
+ $('detail').innerHTML=text+'</article>';
+ document.querySelectorAll('[data-proof]').forEach(b=>b.onclick=()=>source(pointers[+b.dataset.proof],0));
+}
+function step(delta){if(!pool.length)return;key=pool[(pool.findIndex(r=>r.key===key)+delta+pool.length)%pool.length].key;detail();document.querySelector('aside .active')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);$('filter').onchange=list;
+const dlg=$('source'),paper=$('paper');
+function center(){let el=paper.querySelector('.mark');if(el)el.scrollIntoView({block:'center',inline:'center'})}
+function source(cite,n){
+ let v=cite.views[n];$('caption').textContent='['+cite.id+']　PDF 第 '+v.page+' 页';$('caption').title=v.source;$('pdf').href=v.original;
+ $('choices').innerHTML=cite.views.length>1?cite.views.map((p,i)=>'<button class="choice" data-p="'+i+'">第 '+p.page+' 页</button>').join(''):'';
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>source(cite,+b.dataset.p));
+ paper.querySelectorAll('.mark').forEach(e=>e.remove());paper.style.width='';$('zoom').textContent='放大';
+ for(let [x,y,w,h] of v.bounds){const e=document.createElement('div');e.className='mark';Object.assign(e.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});paper.append(e)}
+ if(!dlg.open)dlg.showModal();$('raster').onload=center;$('raster').src=v.image;if($('raster').complete)requestAnimationFrame(center);
+}
+$('zoom').onclick=()=>{paper.style.width=paper.style.width?'':'150%';$('zoom').textContent=paper.style.width?'还原':'放大';center()};
+$('close').onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+$('footer').textContent=bench?'候选窗口 SHA-256　'+data.freeze:'仅供本地核对。物理页码从 PDF 第一页开始计数。';
+dashboard();list();
+</script></body></html>

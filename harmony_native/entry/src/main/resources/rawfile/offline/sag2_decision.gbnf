@@ -1,0 +1,11 @@
+# ============================================================================
+# LS v2 five-label decision grammar (UTF-8)
+# Matches ls_text_util.cpp validate_five_label_json & Sag2RetrievalFlow parseFiveLabel
+# ============================================================================
+root ::= "{" ws pair (ws "," ws pair)* ws "}"
+pair ::= qkey ws ":" ws "{" ws "\"label\":" ws label ws "," ws "\"proof\":" ws int-array ws "}"
+qkey ::= "\"Q" ([1-9] | "1" [0-6]) "\""
+label ::= "\"SUPPORT\"" | "\"REFUTE\"" | "\"NO_RULE\"" | "\"NEED_FACT\"" | "\"IRRELEVANT\""
+int-array ::= "[" ws (pos-int (ws "," ws pos-int)*)? ws "]"
+pos-int ::= [1-9] [0-9]?
+ws ::= [ \t\n]*

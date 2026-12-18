@@ -104,6 +104,7 @@ export struct OriginalDocumentReader {
   @Prop matchContext: string = '';
   @Prop matchOffset: number = -1;
   @Prop matchBoxes: number[][] = [];
+  @Prop matchState: string = '';
   @Prop pdf: boolean = true;
   @Prop dark: boolean = false;
   @Prop favorite: boolean = false;
@@ -114,6 +115,7 @@ export struct OriginalDocumentReader {
   onBack: () => void = () => {};
   onRangeAction: (range: NativeTextRange, type: MarkType) => void = () => {};
   onPageChange: (page: number) => void = () => {};
+  onMatchResolved: (page: number, found: boolean) => void = () => {};
   @State current: number = 1;
   @State nativeJumpPage: number = 1;
   @State nativeJumpRequest: number = 0;
@@ -148,7 +150,16 @@ export struct OriginalDocumentReader {
       }.width('100%').padding({ left: 16, right: 24, top: 20 })
       if (this.matchText) {
         Row({ space: 8 }) {
-          Text('命中原文已高亮 · 第 ' + this.matchPage + ' 页').fontSize(12).fontColor(this.dark ? '#FDE68A' : '#92400E').layoutWeight(1)
+          Text(this.matchState === 'found'
+            ? '已定位到逐字摘录，高亮落在该版本原件 · 第 ' + this.matchPage + ' 页'
+            : this.matchState === 'miss'
+              ? '未定位到逐字摘录，已打开第 ' + this.matchPage + ' 页原页供核对'
+              : this.matchState === 'pending'
+                ? '正在定位逐字摘录…'
+                : '命中原文已高亮 · 第 ' + this.matchPage + ' 页')
+            .fontSize(12)
+            .fontColor(this.matchState === 'miss' ? '#B45309' : this.dark ? '#FDE68A' : '#92400E')
+            .layoutWeight(1)
           if (this.current !== this.matchPage) {
             Text('返回命中').fontSize(12).fontColor('#2563EB').padding(8).onClick(() => { this.go(this.matchPage); })
           }
@@ -158,7 +169,7 @@ export struct OriginalDocumentReader {
         NativePdfReader({ path: this.path, initialPage: this.initialPage, pageDirection: this.pageDirection,
           focusPage: this.nativeJumpPage, jumpRequest: this.nativeJumpRequest, matchPage: this.matchPage, matchText: this.matchText,
           matchContext: this.matchContext, matchOffset: this.matchOffset, matchBoxes: this.matchBoxes, savedMarks: this.savedMarks,
-          onRangeAction: this.onRangeAction, onMarkTap: this.onMarkTap,
+          onRangeAction: this.onRangeAction, onMarkTap: this.onMarkTap, onMatchResolved: this.onMatchResolved,
           onPageChange: (page: number) => { this.current = page; this.onPageChange(page); } })
           .width('100%').layoutWeight(1)
       } else if (this.pageDirection === 'vertical') {

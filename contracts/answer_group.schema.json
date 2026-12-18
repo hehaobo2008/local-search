@@ -1,0 +1,341 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnswerGroupResult",
+  "description": "LS v2 答案组卡片契约。仅约束结构与字段类型；同版适用范围、回查一致性与真正的内容充分性由运行时校验。",
+  "type": "object",
+
+  "required": [
+    "mode",
+    "query",
+    "groups",
+    "timings_ms"
+  ],
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": [
+        "single",
+        "group",
+        "no_support"
+      ],
+      "description": "single=单组单条闭环，唯一证据组必须 COMPLETE；group=一组或多组有依据的证据链或适用情形；no_support=返回空 groups。"
+    },
+    "query": {
+      "type": "string",
+      "description": "原始授权查询文本。"
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/answerGroup"
+      },
+      "x-unique-by": [
+        "group_id"
+      ],
+      "$comment": "group_id 必须在同一结果内唯一；JSON Schema 2020-12 无原生跨项唯一键约束，由运行时/校验扩展执行。",
+      "description": "证据组；no_support 时必须为空。"
+    },
+    "timings_ms": {
+      "$ref": "#/$defs/timings"
+    },
+    "notice": {
+      "type": "string",
+      "description": "可选的降级、缺证或提示信息。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "no_support"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "groups": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "single"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "groups": {
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "properties": {
+                "completeness": {
+                  "const": "COMPLETE"
+                },
+                "items": {
+                  "maxItems": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "group"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "groups": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "answerGroup": {
+      "type": "object",
+
+      "required": [
+        "group_id",
+        "scenario_label",
+        "completeness",
+        "items",
+        "summary"
+      ],
+      "properties": {
+        "group_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "组标识；同一结果内必须唯一（运行时/扩展校验）。"
+        },
+        "scenario_label": {
+          "type": "string",
+          "description": "适用情形或场景标签。"
+        },
+        "completeness": {
+          "type": "string",
+          "enum": [
+            "COMPLETE",
+            "PARTIAL"
+          ]
+        },
+        "missing_note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "completeness=PARTIAL 时必填，明确指出缺失的是定级→权限→岗位等条款链中的哪一环。"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/answerItem"
+          }
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "completeness": {
+                "const": "PARTIAL"
+              }
+            },
+            "required": [
+              "completeness"
+            ]
+          },
+          "then": {
+            "required": [
+              "missing_note"
+            ]
+          }
+        }
+      ]
+    },
+    "answerItem": {
+      "type": "object",
+
+      "required": [
+        "source_id",
+        "role_tag",
+        "article_id",
+        "doc_id",
+        "doc_title",
+        "version_id",
+        "article_no",
+        "snippet",
+        "full_text"
+      ],
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "pattern": "^S[1-9][0-9]?$",
+          "description": "组内编号 S1…S99；运行时校验组内唯一，并作为 cited_ids 与 [S1] 的引用键。"
+        },
+        "role_tag": {
+          "type": "string",
+          "description": "该条在证据链中的角色；运行时校验角色映射。"
+        },
+        "article_id": {
+          "type": "string"
+        },
+        "doc_id": {
+          "type": "string"
+        },
+        "doc_title": {
+          "type": "string"
+        },
+        "version_id": {
+          "type": "string"
+        },
+        "article_no": {
+          "type": "string"
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "full_text": {
+          "type": "string"
+        },
+        "hop": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ],
+          "description": "1=首跳候选；2=二跳补查新增条文。"
+        },
+        "chapter": {
+          "type": "string"
+        },
+        "pdf_page_start": {
+          "type": "integer",
+          "description": "PDF 起始页；-1 表示未知。"
+        },
+        "source_url": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean",
+          "description": "摘录或全文是否因预算截断。"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+
+      "required": [
+        "status",
+        "text",
+        "cited_ids"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "idle",
+            "streaming",
+            "done",
+            "skipped",
+            "error"
+          ],
+          "description": "summary.status 路径。done 表示 1～2 句、带 [S1] 组内编号的可回查短总结；idle/streaming/skipped/error 时卡片仍须可独立展示。"
+        },
+        "text": {
+          "type": "string",
+          "description": "短总结正文；done 时须至少含一个 [S1] 形式编号，编号与组内证据的对应关系由运行时校验。"
+        },
+        "cited_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^S[1-9][0-9]?$"
+          },
+          "description": "必须引用同一 group.items 内的 source_id；运行时逐项校验。"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "done"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "minLength": 1,
+                "pattern": "\\[S[1-9][0-9]?\\]"
+              },
+              "cited_ids": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "timings": {
+      "type": "object",
+
+      "properties": {
+        "hop1_retrieve": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hop1_decide": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hop2_retrieve": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hop2_decide": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_to_cards": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "summary_total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "各阶段耗时，单位毫秒；全部可选。"
+    }
+  }
+}
