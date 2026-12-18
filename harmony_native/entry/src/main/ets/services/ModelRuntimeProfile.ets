@@ -38,7 +38,7 @@ tiers.set('qwen3-1.7b', {
 });
 tiers.set('qwen3-4b', {
   id: 'qwen3-4b', label: 'Qwen3-4B Instruct Q4_K_M', fileName: 'qwen3-4b-instruct-2507-q4km.gguf',
-  bytes: 2497280736, sha256: '8c8b80a274e7263b320527fc311ab43642203877fe64300ac7268dda2f398f82',
+  bytes: 2497278944, sha256: '8c8b80a274e7263b320527fc311ab43642203877fe64300ac7268dda2f398f82',
   contextTokens: 2048, kvCacheQ8: true, cpuThreads: 4, batchTokens: 256,
   useMmap: true, useExtraBuffers: false, maxDecisions: MODEL_MAX_DECISIONS
 });

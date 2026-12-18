@@ -1,5 +1,7 @@
 # G2-T1 耗时与结论矛盾核查
 
+> 部分桌面截图包含本地目录，已从公开文件中移除。下文中的截图编号和哈希仅用于说明测试记录。
+
 核查对象：commit `8053d46` 中 DocFetcher 可答题 `G2-T1`
 核查时间：2026-11-03
 证据文件：`reports/timing_trial_g2t1_timeout_evidence.json`

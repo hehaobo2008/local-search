@@ -1,4 +1,4 @@
-// DomainModels.ets - 鸿蒙本地模糊语义搜索「连接我的文档」核心领域模型
+// DomainModels.ets - 鸿蒙本地模糊语义搜索「Local Search」核心领域模型
 // 严格遵循 PRD v0.1 第 02、08、09、10、11、12、13、14、15、17、19 节定义
 
 export type DocFormat = 'pdf_text' | 'pdf_scanned' | 'pdf_hybrid' | 'docx' | 'doc' | 'xlsx' | 'pptx' | 'ppt' | 'image';

@@ -8,7 +8,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { DocumentScanner, DocumentScannerConfig, DocType, SaveOption } from '@kit.VisionKit';
 
 import { pdfService } from '@kit.PDFKit';
-// Index.ets - 鸿蒙本地模糊语义搜索「连接我的文档」主应用页面
+// Index.ets - 鸿蒙本地模糊语义搜索「Local Search」主应用页面
 // PRD v0.1 主界面；真实完成情况与真机门槛见 PRD_STATUS.md。
 import {
   AIReadinessState,
@@ -1711,7 +1711,7 @@ struct Index {
       Row() {
         AppIcon({ name: 'sparkle', iconSize: 28, iconColor: '#2563EB' })
         Blank()
-        Text('连接我的文档').fontSize(14).fontColor(this.textSecondary())
+        Text('Local Search').fontSize(14).fontColor(this.textSecondary())
       }.width('100%')
       Column({ space: 12 }) {
         Text(this.aiStatus.isNativeEmbeddingReady ? '智能搜索已准备好' : '正在准备智能搜索').fontSize(30).fontWeight(FontWeight.Bold).fontColor(this.textPrimary())
@@ -2183,7 +2183,7 @@ struct Index {
         .padding({ left: 24, right: 24, top: 4 })
 
         if (this.documents.length === 0 || (this.activeSubPage === 'folder_documents' && !this.documents.some((doc: DocumentEntity) => doc.folderName === this.selectedLibraryFolder || doc.folderName.startsWith(this.selectedLibraryFolder + '/')))) {
-          Text(this.activeSubPage === 'folder_documents' ? '这个文件夹还没有资料' : '本版本不读取私人资料；搜索使用 12 条内置公开语料')
+          Text(this.activeSubPage === 'folder_documents' ? '这个文件夹还没有资料' : '个人资料库为空。已导入的离线资料包可在上方单独选择。')
             .fontSize(14).fontColor(this.textSecondary()).width('100%').padding({ left: 24, right: 24, top: 12 })
         }
       }.width('100%')
@@ -4007,10 +4007,10 @@ struct Index {
     Column({ space: 20 }) {
       Blank()
       Image($r('app.media.app_icon')).width(76).height(76).borderRadius(20)
-      Text('欢迎使用连接我的文档').fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.textPrimary())
+      Text('欢迎使用 Local Search').fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.textPrimary())
       Text('请先了解资料如何处理').fontSize(16).fontColor(this.textSecondary())
       Text('查询与 BGE 推理均在手机上进行。本测试版仅使用内置的 12 条公开规范，不发送查询或资料。').fontSize(16).lineHeight(26).fontColor(this.textPrimary()).width('100%')
-      Text('返回的是候选条款，不生成答案，不保证充分依据；请核对原文。原型不读取私人文件。').fontSize(14).lineHeight(22).fontColor(this.textSecondary()).width('100%')
+      Text('请点开引文核对条款原文和适用条件。资料不足或核对超时时，请勿把候选条文当作结论。').fontSize(14).lineHeight(22).fontColor(this.textSecondary()).width('100%')
       Row({ space: 16 }) {
         Button('隐私政策').id('consentPrivacy').onClick(() => { this.openLegalDocument('privacy'); })
         Button('用户协议').id('consentTerms').onClick(() => { this.openLegalDocument('terms'); })
@@ -4102,9 +4102,9 @@ struct Index {
         Column({ space: 20 }) {
           Column({ space: 14 }) {
             Image($r('app.media.app_icon')).width(80).height(80).borderRadius(20)
-            Text('连接我的文档-HCS').fontSize(22).fontWeight(FontWeight.Bold).fontColor(this.textPrimary())
-            Text('开发者：Local Search').fontSize(15).fontColor(this.textSecondary())
-            Text('版本 0.2.21').fontSize(13).fontColor(this.textSecondary())
+            Text('Local Search').fontSize(22).fontWeight(FontWeight.Bold).fontColor(this.textPrimary())
+            Text('鸿蒙端离线规范查证').fontSize(15).fontColor(this.textSecondary())
+            Text('版本 0.3.0').fontSize(13).fontColor(this.textSecondary())
           }.width('100%').padding(24).backgroundColor(this.cardBg()).borderRadius(20)
           Row() {
             Text('隐私政策').fontSize(16).fontColor(this.textPrimary()).layoutWeight(1)
@@ -4272,7 +4272,7 @@ struct Index {
 
         Column({ space: 10 }) {
           Text('本地资料').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.textPrimary())
-          Text('原型不读取私人文件；资料库仅保留可读视觉。')
+          Text('请在资料库中选择要核对的离线资料包。')
             .fontSize(12).fontColor(this.textSecondary())
         }.width('100%').alignItems(HorizontalAlign.Start).padding(20).backgroundColor(this.cardBg()).borderRadius(20)
 

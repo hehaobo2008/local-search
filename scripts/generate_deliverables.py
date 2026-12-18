@@ -81,7 +81,7 @@ lines = [
     "- 任务A 校验 run_id：%s" % result["run_id"],
     "- 运行日志目录：`logs/runs/%s/`（每步独立日志与 run_manifest.json）" % run_manifest["run_id"],
     "- 任务与状态：任务A / 自动链路、回跳验证、回归测试已运行；人工闸门待核验",
-    "- 运行会话与项目：当前自动化执行会话，项目 `search_project`（截图 E01 待采集）",
+    "- 运行会话与项目：当前自动化执行会话，项目 `local-search`（截图 E01 待采集）",
     "- 实际开始/结束时间及UTC偏移：%s 至 %s（UTC+08:00）" % (start, end),
     "- 操作者与人工复核者：操作者为本次会话用户；人工复核者待填",
     "- 授权记录：会话内用户指令“完成第一阶段”“先完成任务A的验收整改”及交接包 `FIRST_SESSION_PROMPT.txt`",

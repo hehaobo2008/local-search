@@ -17,7 +17,7 @@
 ## 命令行
 
 ```powershell
-python -m v2_pipeline.manual_library ingest "D:\手册\操作手册.pdf" --doc-key my-manual
+python -m v2_pipeline.manual_library ingest "manual.pdf" --doc-key my-manual
 python -m v2_pipeline.manual_library list
 python -m v2_pipeline.manual_library search "现场想查的事项" --doc-key my-manual
 python -m v2_pipeline.manual_library ask --doc-key my-manual

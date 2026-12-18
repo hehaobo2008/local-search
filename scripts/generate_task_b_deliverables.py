@@ -66,7 +66,7 @@ lines = [
     "",
     "- 流水线 run_id：%s" % run_manifest["run_id"],
     "- 任务与状态：B / 开发集端到端评测；模块测试单列；改写测试未运行",
-    "- 平台：当前自动化执行会话，项目 `search_project`（截图待采集）",
+    "- 平台：当前自动化执行会话，项目 `local-search`（截图待采集）",
     "- 实际开始/结束及UTC偏移：%s 至 %s（UTC+08:00）" % (start, end),
     "- 运行时：Python %s；onnxruntime 1.31.0 CPUExecutionProvider；tokenizers 0.23.3；jieba 0.42.1；rank_bm25 0.2.2；numpy 2.5.1" % run_manifest["python"].split()[0],
     "- 模型：BAAI/bge-small-zh-v1.5，ONNX 分发仓库 Xenova/bge-small-zh-v1.5（ModelScope）",

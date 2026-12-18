@@ -1,13 +1,10 @@
-# LS v2 · 03-napi 端侧 llama.cpp NAPI 桥接
+# Local Search 端侧推理桥接
 
-本目录是 LS v2 Phase 1 的 NPAPI 层实现，位于 `harmony_native/entry/src/main/cpp/`。
+此处为 Local Search 的原生推理模块，位于 `harmony_native/entry/src/main/cpp/`。
 用 OpenHarmony NDK 交叉编译 arm64-v8a 的 llama.cpp 推理后端，向 ArkTS 暴露
 `loadModel / decideJson / streamSummary / unload / cancel / getStatus`，供检索内核
 在无真机/无权重时按 Mock 先行开发，并在有设备与权重时切到真实 llama.cpp 后端。
 
-- 冻结基线：`54492d44cae97d4d3e8b6c0f5509443d3fc96109`
-- 冻结契约（只读，不修改）：`contracts/sag2_decision.gbnf`、`contracts/answer_group.schema.json`、`contracts/corpus_schema.sql`
-- 独占写入范围：仅本目录 `harmony_native/entry/src/main/cpp/`
 - 推理全程本地离线，不使用云端 API
 
 ## 1. 目录结构
@@ -142,7 +139,7 @@ python tools/prepare_llama_source.py        # 拉取并锁定 llama.cpp（默认
 python tools/build_ohos_arm64.py --with_llama --build_dir build-ohos-arm64-llama
 ```
 
-工具链（本机实测）：
+编译前配置环境变量 OHOS_SDK_ROOT，或通过 --sdk_root 指定 SDK 目录。
 
 - OpenHarmony SDK：`OHOS_SDK_ROOT`
 - clang：`native/llvm/bin/clang++.exe`，Clang 15.0.4（OHOS）
@@ -154,65 +151,9 @@ python tools/build_ohos_arm64.py --with_llama --build_dir build-ohos-arm64-llama
 
 llama.cpp 版本见 `LLAMA_SOURCE_LOCK.json`。
 
-## 6. 已完成的本地验证
 
-- Host 单元测试：**38/38 通过**（引擎契约、JSON/GBNF 结构语义、截断拒绝、取消、
-  未加载/重复卸载生命周期、工厂后端选择）。
-- arm64-v8a 交叉编译（Clang 15.0.4 OHOS NDK）：
+## 6. 验证
 
-  | 产物 | 大小 | 说明 |
-  |---|---|---|
-  | `build-ohos-arm64/liblsllama.so`（mock 后端） | 229312 B | ELF64/AArch64/DYN；NEEDED=`libace_napi.z.so`,`libc++_shared.so`,`libc.so` |
-  | `build-ohos-arm64-llama/liblsllama.so`（llama 静态） | 7135024 B | ELF64/AArch64/DYN；llama/ggml 静态链入；NEEDED 同上三项 |
+主机模拟测试覆盖模型生命周期、输出格式和取消操作。它不加载真机权重。手机端用到的模型配置见[模型规格](../ets/services/ModelRuntimeProfile.ets)，实际判定格式见[输出约束](../resources/rawfile/offline/sag2_decision.gbnf)。
 
-  - 静态版 `liblsllama.so` SHA-256：`981c1b36ddc46e07770e17b0984c9fa79831a88cd8d305dd3a1753ef59f6c4fb`
-  - 导出符号：`RegisterLsLlamaModule`（constructor），`napi_*` 由系统 `libace_napi.z.so` 提供。
-  - CPU 特性实测（`llvm-objdump`）：fp16 半精度向量指令 3968 条（如 `fadd v0.8h`）、
-    `sdot`（dotprod）、`fmla v1.4s`（NEON/ASIMD），证实 NEON + fp16 + dotprod 已生成。
-
-> 上述为**构建产物与静态检查证据**；真实模型推理的 token 数/耗时/峰值内存属
-> 真机实测，见第 8 节（待权重与设备协调）。
-
-## 7. 联调清单（外部改动，需总规划师协调；本任务不修改这些文件）
-
-1. **entry/build-profile.json5**：在 `buildOption` 增加原生构建入口（`abiFilters` 仅 arm64-v8a）：
-   ```json5
-   "buildOption": {
-     "externalNativeOptions": {
-       "path": "./src/main/cpp/CMakeLists.txt",
-       "arguments": "-DLS_WITH_LLAMA_BACKEND=ON",
-       "abiFilters": ["arm64-v8a"]
-     }
-   }
-   ```
-2. **entry/oh-package.json5**：注册 NAPI 类型包：
-   ```json5
-   "dependencies": { "liblsllama.so": "file:./src/main/cpp/types/liblsllama" }
-   ```
-3. **ArkTS 调用**：`import lsllama from 'liblsllama.so';` 后调用上述接口。
-4. **模型文件**：将 `Qwen2.5-1.5B-Instruct-Q4_K_M.gguf` 放入应用沙箱（建议首次从
-   rawfile 拷贝到 `filesDir`），`loadModel` 传其绝对路径。
-5. **GBNF 文本**：把 `contracts/sag2_decision.gbnf` 的**内容**（只读复制，不改原文件）
-   作为 `decideJson` 的 `gbnf` 参数传入。
-6. **依赖库**：llama/ggml 已静态链入 `liblsllama.so`，无需额外 llama 系 `.so`；
-   `libc++_shared.so` 由系统/应用统一提供。
-7. **权限**：读取应用沙箱内文件无需额外权限；如从外部存储读权重，建议先拷入沙箱。
-8. **生产 Prompt 门控**：PC 消融上线门尚未通过，**生产 Prompt 保持门控**。
-   本模块不内置生产 prompt，由上层按门控结果注入。
-
-## 8. 端侧验收计划（HUAWEI nova 12 Pro / ADA-AL00，待总规划师协调）
-
-已完成只读核实：型号 `nova 12 Pro`，`OpenHarmony-7.0.0.111`，ABI `arm64-v8a`，
-`MemTotal ≈ 11.94 GB`。
-
-验收项：
-
-- 本地加载 `Qwen2.5-1.5B-Instruct Q4_K_M`，按冻结 GBNF 产出合法 JSON；
-- 记录实际 Qwen 分词下 `< 50 token` 的决策输出、耗时、峰值内存、是否截断；
-- 端侧常驻内存上限 `1.5 GB`；模型组合只允许 `BGE + Qwen`，集成时停用 RocketQA。
-
-## 9. 当前阻塞
-
-- **无可用相同权重**：本机 Ollama 仅有 `qwen3.5:9b`，尚无 `Qwen2.5-1.5B-Instruct Q4_K_M`；
-  真实推理/分词/耗时/峰值内存数据待权重就绪后在真机采集。
-- **真机 HAP 打包/安装/运行** 属设备操作，由总规划师协调；本任务已完成设备型号只读核实。
+[返回鸿蒙端构建说明](../../../../README.md)

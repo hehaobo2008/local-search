@@ -1,5 +1,7 @@
 # HCS 与 DocFetcher 小规模任务计时试跑结果
 
+> 部分桌面截图包含本地目录，已从公开文件中移除。下文中的截图编号和哈希仅用于说明测试记录。
+
 日期：2026-11-03
 预注册协议：`reports/timing_trial_protocol.md`
 题目与参考依据：`reports/timing_trial_questions.json`（冻结于 2026-11-03T15:26:21+08:00，试跑前写入）
